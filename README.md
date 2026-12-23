@@ -1,4 +1,16 @@
-> **PDF Versions fork** • [Installation, commands and limitations](PDF-VERSIONS.md). Release links below refer to upstream.
+## What's new in the PDF Versions fork
+
+[**Get the fork on the `pdf-versions` branch**](https://github.com/leszkolukasz/zotero-arxiv-workflow/tree/pdf-versions) · [Installation and usage](https://github.com/leszkolukasz/zotero-arxiv-workflow/blob/pdf-versions/PDF-VERSIONS.md)
+
+- **Update arXiv PDF** adds the latest revision to a preprint, conference paper or journal article, even after a merge. It keeps existing PDFs and names new files `Title (arXiv v7).pdf`.
+- **Show arXiv version history** lists submission dates and recognized local copies. Download selected revisions or all missing versions.
+- **Label as published PDF** lets you mark a specific attachment with its venue and year. You can also set Zotero to open newly downloaded latest revisions by default.
+- **Refresh publication metadata** looks up conference and journal records in Crossref. Preview the changes before saving.
+- **Change reports** show old and new field values after a metadata refresh or merge.
+
+The release links below point to the original plugin. Installing this fork replaces the original plugin.
+
+---
 
 <p align="center"><img src="./addon/content/icons/favicon.svg" width="200"></p>
 <h1 align="center">arXiv Workflow for Zotero</h1>
