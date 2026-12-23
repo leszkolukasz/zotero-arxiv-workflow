@@ -1,3 +1,5 @@
+> **PDF Versions fork** • [Installation, commands and limitations](PDF-VERSIONS.md). Release links below refer to upstream.
+
 <p align="center"><img src="./addon/content/icons/favicon.svg" width="200"></p>
 <h1 align="center">arXiv Workflow for Zotero</h1>
 <p align=center>

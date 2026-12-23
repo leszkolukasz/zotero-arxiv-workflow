@@ -1,10 +1,10 @@
 {
   "name": "zotero-arxiv-workflow",
   "type": "module",
-  "version": "0.4.3",
+  "version": "0.4.4-beta.1",
   "description": "arXiv Workflow for Zotero",
   "config": {
-    "addonName": "arXiv Workflow for Zotero",
+    "addonName": "arXiv Workflow — PDF Versions",
     "addonID": "arxiv@allanchain.github.com",
     "addonRef": "arxiv-workflow",
     "addonInstance": "arXivWorkflow",

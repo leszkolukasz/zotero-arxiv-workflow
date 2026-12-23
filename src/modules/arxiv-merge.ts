@@ -1,3 +1,5 @@
+import { report } from "../utils/report";
+import { diff } from "../utils/versions";
 import { config } from "../../package.json";
 import { getString } from "../utils/locale";
 import { catchError } from "./error";
@@ -322,5 +324,12 @@ export class arXivMerge {
     }
     await Zotero.Items.merge(preprintItem, [publishedItem]);
     preprintItem.clearBestAttachmentState();
+    report(
+      "Merge • metadata changes",
+      preprintItem.getDisplayTitle() +
+        "\n\n" +
+        (diff({ ...preprintJSON }, { ...preprintItem.toJSON() }) ||
+          "No changes"),
+    );
   }
 }

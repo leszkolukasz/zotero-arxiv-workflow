@@ -1,3 +1,5 @@
+import { report } from "../utils/report";
+import { diff } from "../utils/versions";
 import { config } from "../../package.json";
 import { getString } from "../utils/locale";
 import { catchError } from "./error";
@@ -47,6 +49,7 @@ export class PreferPDF {
   static async prefer(selectedAttachment: Zotero.Item) {
     const item = selectedAttachment.parentItem;
     if (!item) return;
+    const before = { ...selectedAttachment.toJSON() };
     let oldestPDFDate = new Date();
     for (const attachmentID of item.getAttachments()) {
       const attachment = await Zotero.Items.getAsync(attachmentID);
@@ -57,10 +60,16 @@ export class PreferPDF {
         oldestPDFDate = attachmentDate;
       }
     }
-    oldestPDFDate = new Date(oldestPDFDate.getTime() - 100);
+    oldestPDFDate = new Date(oldestPDFDate.getTime() - 1000);
     selectedAttachment.setField("url", item.getField("url"));
     selectedAttachment.dateAdded = oldestPDFDate.toISOString();
     await selectedAttachment.saveTx();
     item.clearBestAttachmentState();
+    report(
+      "Preferred PDF",
+      selectedAttachment.getField("title") +
+        "\n" +
+        diff(before, { ...selectedAttachment.toJSON() }),
+    );
   }
 }

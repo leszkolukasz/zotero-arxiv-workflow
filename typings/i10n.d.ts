@@ -5,8 +5,12 @@
 export type FluentMessageId =
   | 'drawer-close'
   | 'drawer-kicker'
+  | 'menuitem-history'
+  | 'menuitem-latest'
   | 'menuitem-merge'
   | 'menuitem-prefer'
+  | 'menuitem-published'
+  | 'menuitem-refresh'
   | 'menuitem-update'
   | 'menuitem-update-pdf'
   | 'merge-confirm-message'

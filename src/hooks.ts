@@ -1,3 +1,5 @@
+import { closeReport } from "./utils/report";
+import { registerVersions } from "./modules/versions";
 import { config } from "../package.json";
 import { arXivMerge } from "./modules/arxiv-merge";
 import { arXivUpdate } from "./modules/arxiv-update";
@@ -17,6 +19,7 @@ async function onStartup() {
   ]);
 
   initLocale();
+  registerVersions();
 
   await Preferences.registerPreferences();
 
@@ -49,6 +52,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 async function onMainWindowUnload(_win: Window): Promise<void> {}
 
 function onShutdown(): void {
+  closeReport();
   if (isWindowAlive(UpdateDialog.window)) {
     UpdateDialog.window.close();
   }

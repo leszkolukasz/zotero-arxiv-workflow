@@ -61,3 +61,12 @@ update-pdf-prompt = Download latest PDF
   .download = Downloading PDF...
   .success = PDF downloaded
   .error = Failed to download PDF
+
+menuitem-latest =
+  .label = Update arXiv PDF
+menuitem-history =
+  .label = Show arXiv version history
+menuitem-refresh =
+  .label = Refresh publication metadata (Crossref)
+menuitem-published =
+  .label = Label as published PDF…
