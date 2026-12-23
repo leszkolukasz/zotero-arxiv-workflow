@@ -67,7 +67,7 @@ menuitem-latest =
 menuitem-history =
   .label = Show arXiv version history
 menuitem-refresh =
-  .label = Refresh publication metadata (Crossref)
+  .label = Refresh publication metadata…
 menuitem-published =
   .label = Label as published PDF…
 

@@ -1,3 +1,4 @@
+import { lookup } from "./lookup";
 import { review, type Candidate } from "./review";
 import { config } from "../../../package.json";
 import {
@@ -202,70 +203,65 @@ export async function refresh(
   show = report,
 ) {
   const before = { ...item.toJSON() };
-  const doi = item.getField("DOI").replace(/^https?:\/\/doi.org\//i, "");
-  const byDOI = doi && !/^10\.48550\//i.test(doi);
-  const msg = JSON.parse(
-    (await fetchText(
-      "https://api.crossref.org/works" +
-        (byDOI
-          ? "/" + encodeURIComponent(doi)
-          : "?rows=5&query.title=" +
-            encodeURIComponent(item.getField("title"))),
-    )) || "{}",
-  ).message;
-  const works = (byDOI ? [msg] : msg.items).filter(
-    (w: { type: string }) =>
-      w.type ===
-      (item.itemType === "conferencePaper"
-        ? "proceedings-article"
-        : "journal-article"),
+  const conference = item.itemType === "conferencePaper";
+  const url = item.getField("url");
+  const { works, failures } = await lookup(
+    {
+      title: item.getField("title"),
+      surname:
+        item
+          .getCreators()
+          .find((a) => a.creatorTypeID === Zotero.CreatorTypes.getID("author"))
+          ?.lastName || "",
+      url,
+      doi: item.getField("DOI"),
+      year: Number(item.getField("year")),
+      conference,
+    },
+    fetchText,
   );
   if (!works.length)
     return show(
-      "Crossref",
-      "Brak wyników dla tego typu publikacji. Sprawdź tytuł i DOI w Zotero. Niczego nie zmieniono.",
+      "Nie znaleziono pasującej publikacji",
+      item.getDisplayTitle() +
+        "\n\nSprawdź tytuł, pierwszego autora i typ wpisu. Niczego nie zmieniono." +
+        (failures.length
+          ? "\nNiedostępne źródła • " + [...new Set(failures)].join(", ")
+          : ""),
     );
-  const candidates: Candidate[] = works.map((w: typeof msg): Candidate => {
-    const fields: Record<string, string> = {
-      title: w.title?.[0],
-      DOI: w.DOI,
+  const candidates: Candidate[] = works.map((w): Candidate => {
+    const fields: Record<string, string | undefined> = {
+      title: w.title,
+      DOI: w.doi,
       publisher: w.publisher,
-      pages: w.page,
+      pages: w.pages,
       volume: w.volume,
       issue: w.issue,
-      conferenceName: w.event?.name,
-      [item.itemType === "conferencePaper"
-        ? "proceedingsTitle"
-        : "publicationTitle"]: w["container-title"]?.[0],
-      date: w.published?.["date-parts"]?.[0]
-        ?.map((n: number) => String(n).padStart(2, "0"))
-        .join("-"),
+      conferenceName: w.conferenceName,
+      [conference ? "proceedingsTitle" : "publicationTitle"]: w.venue,
+      date: w.date,
+      url: !url || arxivRef(url) ? w.url : undefined,
     };
-    const changes = Object.entries(fields).filter(
-      ([k, v]) =>
-        v &&
-        Zotero.ItemFields.isValidForType(
-          Zotero.ItemFields.getID(k),
-          item.itemTypeID,
-        ) &&
-        item.getField(k) !== v &&
-        !(k === "date" && item.getField(k).includes(v)),
-    );
+    const changes = Object.entries(fields)
+      .filter((entry): entry is [string, string] => !!entry[1])
+      .filter(
+        ([k, v]) =>
+          v &&
+          Zotero.ItemFields.isValidForType(
+            Zotero.ItemFields.getID(k),
+            item.itemTypeID,
+          ) &&
+          item.getField(k) !== v &&
+          !(k === "date" && item.getField(k).includes(v)),
+      );
     return {
-      title: w.title?.[0] || "Brak tytułu",
-      authors:
-        w.author
-          ?.map(
-            (a: { given?: string; family?: string; name?: string }) =>
-              a.name || [a.given, a.family].filter(Boolean).join(" "),
-          )
-          .join(", ") || "Brak danych o autorach",
-      venue:
-        [w.event?.name, w["container-title"]?.[0]]
-          .filter(Boolean)
-          .join(" · ") || "Brak danych o miejscu publikacji",
-      year: String(w.published?.["date-parts"]?.[0]?.[0] || "Brak roku"),
-      doi: w.DOI || "Brak DOI",
+      title: w.title,
+      authors: w.authors.join(", ") || "Brak danych o autorach",
+      venue: w.venue || "Brak miejsca publikacji",
+      year: w.date.slice(0, 4) || "Brak roku",
+      doi: w.doi || "",
+      source: w.source,
+      url: w.url,
       changes: changes.map(([k, v]) => [k, item.getField(k), v]),
     };
   });

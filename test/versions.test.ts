@@ -32,7 +32,7 @@ describe("versioned papers", function () {
 
   it("previews, cancels and then updates a conference paper in place", async function () {
     const item = new Zotero.Item("conferencePaper");
-    item.setField("title", "Old");
+    item.setField("title", "Example title");
     item.setField("DOI", "10.1234/abc");
     await item.saveTx();
     const fake = async () =>
@@ -40,7 +40,7 @@ describe("versioned papers", function () {
         message: {
           type: "proceedings-article",
           DOI: "10.1234/abc",
-          title: ["New"],
+          title: ["Example Title"],
           "container-title": ["Conf"],
           page: "1-5",
         },
@@ -53,7 +53,7 @@ describe("versioned papers", function () {
         async () => [],
         () => assert.fail(),
       );
-      assert.equal(item.getField("title"), "Old");
+      assert.equal(item.getField("title"), "Example title");
       await refresh(
         item,
         fake,
@@ -63,7 +63,7 @@ describe("versioned papers", function () {
           log = v + JSON.stringify(changes);
         },
       );
-      assert.include(log, '["title","Old","New"]');
+      assert.include(log, '["title","Example title","Example Title"]');
       assert.equal(item.getField("proceedingsTitle"), "Conf");
       assert.equal(item.getField("pages"), "1-5");
     } finally {
@@ -128,12 +128,12 @@ describe("versioned papers", function () {
       doi: "10.1234/abc",
       venue: "ICML",
       changes: [
-        ["title", "Old", title],
+        ["title", "Example title", title],
         ["pages", "", "10-20"],
       ],
     }));
     async function open() {
-      const answer = review("Old", results);
+      const answer = review("Example title", results);
       const w = Array.from(reviews).pop()!;
       for (
         let i = 0;

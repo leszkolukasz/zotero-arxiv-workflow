@@ -6,6 +6,8 @@ export type Candidate = {
   venue: string;
   year: string;
   doi: string;
+  source?: string;
+  url?: string;
   changes: [string, string, string][];
 };
 export const reviews = new Set<Window>();
@@ -19,7 +21,9 @@ export function review(
     "chrome,centerscreen,resizable",
   );
   if (!w)
-    throw Error("Nie udało się otworzyć podglądu Crossref. Spróbuj ponownie.");
+    throw Error(
+      "Nie udało się otworzyć podglądu publikacji. Spróbuj ponownie.",
+    );
   reviews.add(w);
   return new Promise((resolve) => {
     const cancel = () => {
@@ -53,7 +57,13 @@ export function review(
             add(card, "strong", c.title);
             add(card, "p", c.authors);
             add(card, "p", c.venue + " • " + c.year);
-            add(card, "p", "DOI • " + c.doi);
+            add(
+              card,
+              "p",
+              [c.source, c.doi && "DOI " + c.doi, c.url]
+                .filter(Boolean)
+                .join(" · "),
+            );
             add(card, "button", "Porównaj zmiany").onclick = () => preview(c);
           }
           rows.scrollTop = 0;
@@ -65,7 +75,20 @@ export function review(
           const hint = get("hint");
           hint.replaceChildren();
           add(hint, "b", c.title);
-          add(hint, "small", [c.authors, c.venue, c.year, c.doi].join(" · "));
+          add(
+            hint,
+            "small",
+            [
+              c.source,
+              c.authors,
+              c.venue,
+              c.year,
+              c.doi && "DOI " + c.doi,
+              c.url,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          );
           add(
             hint,
             "span",
