@@ -1,34 +1,27 @@
 import { report } from "../utils/report";
-import { diff } from "../utils/versions";
+import { changedFields } from "../utils/versions";
 import { config } from "../../package.json";
 import { getString } from "../utils/locale";
 import { catchError } from "./error";
 
 export class PreferPDF {
   @catchError
-  static registerRightClickMenuItem() {
+  static menuItem(): _ZoteroTypes.MenuManager.LibraryMenuOptions["menus"][number] {
     const menuIcon = `chrome://${config.addonRef}/content/icons/favicon.svg`;
-    Zotero.MenuManager.registerMenu({
-      menuID: `${config.addonRef}-prefer`,
-      pluginID: config.addonID,
-      target: "main/library/item",
-      menus: [
-        {
-          menuType: "menuitem",
-          l10nID: `${config.addonRef}-menuitem-prefer`,
-          icon: menuIcon,
-          onCommand: async () => {
-            const selectedAttachment =
-              Zotero.getActiveZoteroPane()?.getSelectedItems()[0];
-            if (selectedAttachment) await PreferPDF.prefer(selectedAttachment);
-          },
-          onShowing: (ev, { setVisible }) => {
-            const items = Zotero.getActiveZoteroPane()?.getSelectedItems();
-            setVisible(PreferPDF.canPrefer(items));
-          },
-        },
-      ],
-    });
+    return {
+      menuType: "menuitem",
+      l10nID: `${config.addonRef}-menuitem-prefer`,
+      icon: menuIcon,
+      onCommand: async () => {
+        const selectedAttachment =
+          Zotero.getActiveZoteroPane()?.getSelectedItems()[0];
+        if (selectedAttachment) await PreferPDF.prefer(selectedAttachment);
+      },
+      onShowing: (ev, { setVisible }) => {
+        const items = Zotero.getActiveZoteroPane()?.getSelectedItems();
+        setVisible(PreferPDF.canPrefer(items));
+      },
+    };
   }
 
   static canPrefer(items: Zotero.Item[] | undefined): boolean {
@@ -66,10 +59,9 @@ export class PreferPDF {
     await selectedAttachment.saveTx();
     item.clearBestAttachmentState();
     report(
-      "Preferred PDF",
-      selectedAttachment.getField("title") +
-        "\n" +
-        diff(before, { ...selectedAttachment.toJSON() }),
+      "Ustawiono domyślny PDF",
+      selectedAttachment.getField("title"),
+      changedFields(before, { ...selectedAttachment.toJSON() }),
     );
   }
 }

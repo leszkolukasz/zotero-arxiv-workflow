@@ -2,6 +2,8 @@
 
 [**Get the fork on the `pdf-versions` branch**](https://github.com/leszkolukasz/zotero-arxiv-workflow/tree/pdf-versions) · [Installation and usage](https://github.com/leszkolukasz/zotero-arxiv-workflow/blob/pdf-versions/PDF-VERSIONS.md)
 
+All item actions are grouped under **arXiv Workflow** in the right-click menu.
+
 - **Update arXiv PDF** adds the latest revision to a preprint, conference paper or journal article, even after a merge. It keeps existing PDFs and names new files `Title (arXiv v7).pdf`.
 - **Show arXiv version history** lists submission dates and recognized local copies. Download selected revisions or all missing versions.
 - **Label as published PDF** lets you mark a specific attachment with its venue and year. You can also set Zotero to open newly downloaded latest revisions by default.

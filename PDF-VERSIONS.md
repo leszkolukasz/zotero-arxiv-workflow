@@ -1,8 +1,10 @@
-# PDF Versions • 0.4.4-beta.2
+# PDF Versions • 0.4.4-beta.3
 
 This fork uses the upstream add-on ID and preferences. Installing its XPI replaces the upstream build. Keep the upstream installer if you want to switch back. This build omits the upstream update feed. Build locally with Node 22, `npm ci` and `npm run build`. Install `build/zotero-arxiv-workflow.xpi` via Tools → Plugins → Install Plugin From File.
 
 ## Keep the published citation and add arXiv revisions
+
+Right-click an item and open **arXiv Workflow**. The submenu shows only actions available for your selection.
 
 Select one editable conference paper, journal article or preprint, including an entry previously merged by arXiv Workflow.
 

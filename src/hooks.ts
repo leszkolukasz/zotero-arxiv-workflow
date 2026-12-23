@@ -1,6 +1,6 @@
 import { reviews } from "./modules/versions/review";
 import { closeReport } from "./utils/report";
-import { registerVersions } from "./modules/versions";
+import { versionMenus } from "./modules/versions";
 import { config } from "../package.json";
 import { arXivMerge } from "./modules/arxiv-merge";
 import { arXivUpdate } from "./modules/arxiv-update";
@@ -20,15 +20,15 @@ async function onStartup() {
   ]);
 
   initLocale();
-  registerVersions();
+  const menus = versionMenus();
 
   await Preferences.registerPreferences();
 
-  if (getPref("features.arXivMerge")) arXivMerge.registerRightClickMenuItem();
-  if (getPref("features.preferPDF")) PreferPDF.registerRightClickMenuItem();
-  if (getPref("features.updatePDF")) UpdatePDF.registerRightClickMenuItem();
+  if (getPref("features.arXivMerge")) menus.push(arXivMerge.menuItem());
+  if (getPref("features.preferPDF")) menus.push(PreferPDF.menuItem());
+  if (getPref("features.updatePDF")) menus.push(UpdatePDF.menuItem());
   if (getPref("features.arXivUpdate")) {
-    arXivUpdate.registerRightClickMenuItem();
+    menus.push(arXivUpdate.menuItem());
     addon.data.arXivUpdate.manager.unregisterObserver = registerPrefObserver(
       "update.concurrency",
       (concurrency) => {
@@ -37,6 +37,34 @@ async function onStartup() {
     );
   }
 
+  Zotero.MenuManager.registerMenu({
+    menuID: config.addonRef + "-workflow",
+    pluginID: config.addonID,
+    target: "main/library/item",
+    menus: [
+      {
+        menuType: "submenu",
+        l10nID: config.addonRef + "-workflow-menu",
+        icon: "chrome://" + config.addonRef + "/content/icons/favicon.svg",
+        menus,
+        onShowing: (event, context) => {
+          // Reuse each child’s visibility rules so unsupported selections have no empty submenu.
+          context.setVisible(
+            menus.some((child) => {
+              let visible = true;
+              child.onShowing?.(event, {
+                ...context,
+                setVisible: (value) => {
+                  visible = value;
+                },
+              });
+              return visible;
+            }),
+          );
+        },
+      },
+    ],
+  });
   await Promise.all(
     Zotero.getMainWindows().map((win) => onMainWindowLoad(win)),
   );

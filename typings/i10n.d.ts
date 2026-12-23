@@ -52,4 +52,5 @@ export type FluentMessageId =
   | 'update-message'
   | 'update-pdf-prompt'
   | 'update-status'
-  | 'update-window';
+  | 'update-window'
+  | 'workflow-menu';

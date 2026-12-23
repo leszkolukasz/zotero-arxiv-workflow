@@ -1,6 +1,11 @@
 import { review, type Candidate } from "./review";
 import { config } from "../../../package.json";
-import { arxivRef, historyRows, diff } from "../../utils/versions";
+import {
+  arxivRef,
+  historyRows,
+  changedFields,
+  diff,
+} from "../../utils/versions";
 import { PreferPDF } from "../prefer-pdf";
 import { getPref } from "../../utils/prefs";
 import { report } from "../../utils/report";
@@ -289,7 +294,8 @@ export async function refresh(
   }
   show(
     "Zapisano zmiany metadanych",
-    item.getDisplayTitle() + "\n\n" + diff(before, { ...item.toJSON() }),
+    item.getDisplayTitle(),
+    changedFields(before, { ...item.toJSON() }),
   );
 }
 
@@ -339,52 +345,47 @@ async function markPublished(a: Zotero.Item) {
 }
 
 const busy = new Set<number>();
-export function registerVersions() {
+export function versionMenus() {
+  const menus: _ZoteroTypes.MenuManager.LibraryMenuOptions["menus"] = [];
   for (const action of ["latest", "history", "refresh", "published"]) {
     const selected = () =>
       Zotero.getActiveZoteroPane()?.getSelectedItems() || [];
-    Zotero.MenuManager.registerMenu({
-      menuID: config.addonRef + "-" + action,
-      pluginID: config.addonID,
-      target: "main/library/item",
-      menus: [
-        {
-          menuType: "menuitem",
-          l10nID: config.addonRef + "-menuitem-" + action,
-          onShowing: (_e, { setVisible }) => {
-            const items = selected();
-            if (action === "published")
-              return setVisible(
-                items.length === 1 &&
-                  PreferPDF.canPrefer(items) &&
-                  items[0].isEditable(),
-              );
-            setVisible(
-              items.length === 1 &&
-                items[0].isEditable() &&
-                (["journalArticle", "conferencePaper"].includes(
-                  items[0].itemType,
-                ) ||
-                  (action !== "refresh" && items[0].itemType === "preprint")) &&
-                !busy.has(items[0].id),
-            );
-          },
-          onCommand: async () => {
-            const [item] = selected();
-            if (!item || busy.has(item.id)) return;
-            busy.add(item.id);
-            try {
-              if (action === "published") await markPublished(item);
-              else if (action === "refresh") await refresh(item);
-              else await versions(item, action === "history");
-            } catch (e) {
-              win().alert(String(e));
-            } finally {
-              busy.delete(item.id);
-            }
-          },
-        },
-      ],
+    menus.push({
+      menuType: "menuitem",
+      l10nID: config.addonRef + "-menuitem-" + action,
+      onShowing: (_e, { setVisible }) => {
+        const items = selected();
+        if (action === "published")
+          return setVisible(
+            items.length === 1 &&
+              PreferPDF.canPrefer(items) &&
+              items[0].isEditable(),
+          );
+        setVisible(
+          items.length === 1 &&
+            items[0].isEditable() &&
+            (["journalArticle", "conferencePaper"].includes(
+              items[0].itemType,
+            ) ||
+              (action !== "refresh" && items[0].itemType === "preprint")) &&
+            !busy.has(items[0].id),
+        );
+      },
+      onCommand: async () => {
+        const [item] = selected();
+        if (!item || busy.has(item.id)) return;
+        busy.add(item.id);
+        try {
+          if (action === "published") await markPublished(item);
+          else if (action === "refresh") await refresh(item);
+          else await versions(item, action === "history");
+        } catch (e) {
+          win().alert(String(e));
+        } finally {
+          busy.delete(item.id);
+        }
+      },
     });
   }
+  return menus;
 }

@@ -1,3 +1,4 @@
+import { add, comparison } from "../../utils/comparison";
 import { config } from "../../../package.json";
 export type Candidate = {
   title: string;
@@ -6,17 +7,6 @@ export type Candidate = {
   year: string;
   doi: string;
   changes: [string, string, string][];
-};
-const labels: Record<string, string> = {
-  title: "Tytuł",
-  publisher: "Wydawca",
-  conferenceName: "Konferencja",
-  proceedingsTitle: "Materiały konferencyjne",
-  publicationTitle: "Czasopismo",
-  date: "Data",
-  volume: "Tom",
-  issue: "Numer",
-  pages: "Strony",
 };
 export const reviews = new Set<Window>();
 export function review(
@@ -42,15 +32,6 @@ export function review(
         const d = w.document;
         w.addEventListener("unload", cancel, { once: true });
         const get = (id: string) => d.getElementById(id) as HTMLElement;
-        function add(parent: Element, tag: string, text = "") {
-          const el = d.createElementNS(
-            "http://www.w3.org/1999/xhtml",
-            tag,
-          ) as HTMLElement;
-          el.textContent = text;
-          parent.appendChild(el);
-          return el;
-        }
         const rows = get("rows"),
           back = get("back"),
           save = get("save") as HTMLButtonElement;
@@ -61,10 +42,11 @@ export function review(
         });
         function list() {
           rows.replaceChildren();
+          get("count").textContent = "";
           get("heading").textContent =
             "Która publikacja odpowiada Twojemu wpisowi?";
           get("hint").textContent =
-            "Porównaj autorów, miejsce publikacji i rok. Kliknij „Porównaj zmiany” przy właściwej pracy. Jeśli żadna nie pasuje, anuluj. Na tym etapie niczego nie zapisujesz.";
+            "Porównaj autorów, rok i miejsce publikacji. Wybierz „Porównaj zmiany”, aby sprawdzić wynik bez zapisywania.";
           back.hidden = save.hidden = true;
           for (const c of candidates) {
             const card = add(rows, "article");
@@ -80,32 +62,32 @@ export function review(
         function preview(c: Candidate) {
           rows.replaceChildren();
           get("heading").textContent = "Które pola chcesz zaktualizować?";
-          get("hint").textContent =
-            "Crossref • " +
-            [c.title, c.authors, c.venue, c.year, c.doi].join(" · ") +
-            (c.changes.length
-              ? "\nOdznacz pola, które chcesz zachować. Pliki PDF pozostaną bez zmian."
-              : " — Brak zmian w obsługiwanych polach.");
+          const hint = get("hint");
+          hint.replaceChildren();
+          add(hint, "b", c.title);
+          add(hint, "small", [c.authors, c.venue, c.year, c.doi].join(" · "));
+          add(
+            hint,
+            "span",
+            c.changes.length
+              ? "Odznacz pola, które chcesz zachować. Pliki PDF pozostaną bez zmian."
+              : "Brak zmian w obsługiwanych polach.",
+          );
           back.hidden = candidates.length === 1;
           back.onclick = list;
           save.hidden = !c.changes.length;
-          const header = add(rows, "div");
-          header.className = "columns";
-          for (const text of ["", "Pole", "Teraz w Zotero", "Po zapisie"])
-            add(header, "span", text);
-          const boxes = c.changes.map(([key, old, value]) => {
-            const row = add(rows, "label");
-            const input = add(row, "input") as HTMLInputElement;
-            input.type = "checkbox";
-            input.checked = true;
-            input.onchange = () => {
-              save.disabled = !boxes.some((b) => b.checked);
-            };
-            for (const text of [labels[key] || key, old || "—", value])
-              add(row, "span", text);
-            return input;
-          });
-          save.disabled = false;
+          const boxes = c.changes.length
+            ? comparison(rows, c.changes, true)
+            : [];
+          const update = () => {
+            const n = boxes.filter((b) => b.checked).length;
+            save.disabled = !n;
+            get("count").textContent = boxes.length
+              ? "Wybrano " + n + " z " + boxes.length
+              : "";
+          };
+          for (const box of boxes) box.onchange = update;
+          update();
           save.onclick = () => {
             const chosen = c.changes
               .filter((_, i) => boxes[i].checked)

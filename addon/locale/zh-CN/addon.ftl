@@ -70,3 +70,6 @@ menuitem-refresh =
   .label = Refresh publication metadata (Crossref)
 menuitem-published =
   .label = Label as published PDF…
+
+workflow-menu =
+  .label = arXiv Workflow

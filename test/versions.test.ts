@@ -59,11 +59,11 @@ describe("versioned papers", function () {
         fake,
         async (_, works) =>
           works[0].changes.map(([k, , v]): [string, string] => [k, v]),
-        (_, v) => {
-          log = v;
+        (_, v, changes) => {
+          log = v + JSON.stringify(changes);
         },
       );
-      assert.include(log, "Old → New");
+      assert.include(log, '["title","Old","New"]');
       assert.equal(item.getField("proceedingsTitle"), "Conf");
       assert.equal(item.getField("pages"), "1-5");
     } finally {

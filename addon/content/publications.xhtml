@@ -1,43 +1,27 @@
 <?xml version="1.0"?>
+<?xml-stylesheet href="workflow.css" type="text/css"?>
 <window
   xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
   xmlns:h="http://www.w3.org/1999/xhtml"
-  width="780"
-  height="620"
-  title="Crossref • Aktualizacja metadanych"
+  width="850"
+  height="650"
+  title="arXiv Workflow • Crossref"
 >
-  <h:style>
-    :root {color-scheme:light dark; background:Canvas; color:CanvasText;
-    font:menu;} main {display:flex;flex-direction:column;height:100vh;
-    box-sizing:border-box;
-    padding:20px;gap:12px;line-height:1.45;overflow-wrap:anywhere} h1,p
-    {margin:0} h1 {font-size:1.4em} #source {padding:10px
-    14px;border-inline-start:4px solid #3885d9;background:color-mix(in
-    srgb,CanvasText 6%,Canvas)} #rows {overflow:auto;flex:1} article {border:1px
-    solid color-mix(in srgb,CanvasText
-    22%,Canvas);border-radius:8px;padding:14px;margin:0 6px 10px 0} article p
-    {margin:4px 0} button {font:inherit;padding:6px 14px;cursor:pointer} article
-    button {margin-top:8px} footer
-    {display:flex;gap:10px;justify-content:flex-end} #save
-    {background:#155db1;color:white;border:0;border-radius:5px} #save:disabled
-    {opacity:.5;cursor:default} label,.columns
-    {display:grid;grid-template-columns:24px 1fr 2fr
-    2fr;gap:10px;padding:10px;border-bottom:1px solid color-mix(in
-    srgb,CanvasText 18%,Canvas)} label {cursor:pointer} .columns
-    {font-weight:bold;position:sticky;top:0;background:Canvas}
-    [hidden]{display:none!important} #hint, #source
-    {white-space:pre-line;max-height:18vh;overflow:auto} main {width:100%;
-    min-width:0} #rows {min-height:0} label span {min-width:0}
-  </h:style>
-  <h:main>
-    <h:h1 id="heading" />
-    <h:p id="source" />
-    <h:p id="hint" />
-    <h:div id="rows" />
-    <h:footer>
-      <h:button id="back" hidden="hidden">Wróć do wyników</h:button>
-      <h:button id="cancel">Anuluj bez zapisu</h:button>
-      <h:button id="save" hidden="hidden">Zapisz zaznaczone zmiany</h:button>
-    </h:footer>
-  </h:main>
-</window>
+  <h:main id="publications">
+    <h:header
+      ><h:div class="brand"
+        ><h:img src="icons/favicon.svg" alt="" />arXiv Workflow ·
+        Crossref</h:div
+      >
+      <h:h1 id="heading" /><h:p id="source"
+    /></h:header>
+    <h:p id="hint" /><h:div id="rows" />
+    <h:footer
+      ><h:button id="back" hidden="hidden">Wróć do wyników</h:button
+      ><h:span id="count" /><h:button id="cancel">Anuluj bez zapisu</h:button
+      ><h:button class="primary" id="save" hidden="hidden"
+        >Zapisz zaznaczone zmiany</h:button
+      ></h:footer
+    >
+  </h:main></window
+>

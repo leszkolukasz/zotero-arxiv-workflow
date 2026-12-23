@@ -12,7 +12,10 @@ export function historyRows(s: string) {
     (m) => ({ v: Number(m[1]), date: m[2].trim() }),
   ).sort((a, b) => b.v - a.v);
 }
-export function diff(a: Record<string, unknown>, b: Record<string, unknown>) {
+export function changedFields(
+  a: Record<string, unknown>,
+  b: Record<string, unknown>,
+) {
   const fmt = (v: unknown) =>
     typeof v === "object" ? JSON.stringify(v) : String(v ?? "") || "—";
   return [...new Set([...Object.keys(a), ...Object.keys(b)])]
@@ -27,6 +30,10 @@ export function diff(a: Record<string, unknown>, b: Record<string, unknown>) {
           "tags",
         ].includes(k) && fmt(a[k]) !== fmt(b[k]),
     )
-    .map((k) => k + " • " + fmt(a[k]) + " → " + fmt(b[k]))
+    .map((k): [string, string, string] => [k, fmt(a[k]), fmt(b[k])]);
+}
+export function diff(a: Record<string, unknown>, b: Record<string, unknown>) {
+  return changedFields(a, b)
+    .map(([k, x, y]) => k + " • " + x + " → " + y)
     .join("\n\n");
 }

@@ -6,32 +6,24 @@ export class UpdatePDF {
   static menuIcon = `chrome://${config.addonRef}/content/icons/favicon.svg`;
 
   @catchError
-  static registerRightClickMenuItem() {
-    Zotero.MenuManager.registerMenu({
-      menuID: `${config.addonRef}-update-pdf`,
-      pluginID: config.addonID,
-      target: "main/library/item",
-      menus: [
-        {
-          menuType: "menuitem",
-          l10nID: `${config.addonRef}-menuitem-update-pdf`,
-          icon: UpdatePDF.menuIcon,
-          onCommand: async () => {
-            const journalItem =
-              Zotero.getActiveZoteroPane()?.getSelectedItems()[0];
-            if (journalItem) await UpdatePDF.update(journalItem);
-          },
-          onShowing: (ev, { setVisible }) => {
-            const items = Zotero.getActiveZoteroPane()?.getSelectedItems();
-            setVisible(
-              !!items &&
-                items.length === 1 &&
-                items[0].itemType === "journalArticle",
-            );
-          },
-        },
-      ],
-    });
+  static menuItem(): _ZoteroTypes.MenuManager.LibraryMenuOptions["menus"][number] {
+    return {
+      menuType: "menuitem",
+      l10nID: `${config.addonRef}-menuitem-update-pdf`,
+      icon: UpdatePDF.menuIcon,
+      onCommand: async () => {
+        const journalItem = Zotero.getActiveZoteroPane()?.getSelectedItems()[0];
+        if (journalItem) await UpdatePDF.update(journalItem);
+      },
+      onShowing: (ev, { setVisible }) => {
+        const items = Zotero.getActiveZoteroPane()?.getSelectedItems();
+        setVisible(
+          !!items &&
+            items.length === 1 &&
+            items[0].itemType === "journalArticle",
+        );
+      },
+    };
   }
   static async update(journalItem: Zotero.Item) {
     const tr = (branch: string) => getString("update-pdf-prompt", branch);

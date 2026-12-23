@@ -1,5 +1,5 @@
 import { report } from "../utils/report";
-import { diff } from "../utils/versions";
+import { changedFields } from "../utils/versions";
 import { config } from "../../package.json";
 import { getString } from "../utils/locale";
 import { catchError } from "./error";
@@ -9,60 +9,49 @@ import { diffWords } from "diff";
 
 export class arXivMerge {
   @catchError
-  static registerRightClickMenuItem() {
+  static menuItem(): _ZoteroTypes.MenuManager.LibraryMenuOptions["menus"][number] {
     const menuIcon = `chrome://${config.addonRef}/content/icons/favicon.svg`;
-    Zotero.MenuManager.registerMenu({
-      menuID: `${config.addonRef}-merge`,
-      pluginID: config.addonID,
-      target: "main/library/item",
-      menus: [
-        {
-          menuType: "menuitem",
-          l10nID: `${config.addonRef}-menuitem-merge`,
-          icon: menuIcon,
-          onCommand: async (ev) => {
-            const items =
-              Zotero.getActiveZoteroPane()?.getSelectedItems() ?? [];
-            if (items.length !== 2) {
-              Zotero.alert(
-                // @ts-expect-error null is also a valid argument
-                null,
-                "Impossible",
-                "Only supports merging 2 items.",
-              );
-              return;
-            }
-            const { preprintItem, publishedItem } =
-              arXivMerge.identifyItems(items);
-            if (preprintItem === undefined || publishedItem === undefined) {
-              Zotero.alert(
-                // @ts-expect-error null is also a valid argument
-                null,
-                "Impossible",
-                "Select one arXiv and one journal",
-              );
-              return;
-            }
-            await this.merge(preprintItem, publishedItem);
-          },
-          onShowing: (ev, { setVisible }) => {
-            const items =
-              Zotero.getActiveZoteroPane()?.getSelectedItems() ?? [];
-            if (items.length !== 2) {
-              setVisible(false);
-              return;
-            }
-            const { preprintItem, publishedItem } =
-              arXivMerge.identifyItems(items);
-            if (preprintItem === undefined || publishedItem === undefined) {
-              setVisible(false);
-              return;
-            }
-            setVisible(true);
-          },
-        },
-      ],
-    });
+    return {
+      menuType: "menuitem",
+      l10nID: `${config.addonRef}-menuitem-merge`,
+      icon: menuIcon,
+      onCommand: async (ev) => {
+        const items = Zotero.getActiveZoteroPane()?.getSelectedItems() ?? [];
+        if (items.length !== 2) {
+          Zotero.alert(
+            // @ts-expect-error null is also a valid argument
+            null,
+            "Impossible",
+            "Only supports merging 2 items.",
+          );
+          return;
+        }
+        const { preprintItem, publishedItem } = arXivMerge.identifyItems(items);
+        if (preprintItem === undefined || publishedItem === undefined) {
+          Zotero.alert(
+            // @ts-expect-error null is also a valid argument
+            null,
+            "Impossible",
+            "Select one arXiv and one journal",
+          );
+          return;
+        }
+        await this.merge(preprintItem, publishedItem);
+      },
+      onShowing: (ev, { setVisible }) => {
+        const items = Zotero.getActiveZoteroPane()?.getSelectedItems() ?? [];
+        if (items.length !== 2) {
+          setVisible(false);
+          return;
+        }
+        const { preprintItem, publishedItem } = arXivMerge.identifyItems(items);
+        if (preprintItem === undefined || publishedItem === undefined) {
+          setVisible(false);
+          return;
+        }
+        setVisible(true);
+      },
+    };
   }
 
   static identifyItems(items: Zotero.Item[]) {
@@ -325,11 +314,9 @@ export class arXivMerge {
     await Zotero.Items.merge(preprintItem, [publishedItem]);
     preprintItem.clearBestAttachmentState();
     report(
-      "Merge • metadata changes",
-      preprintItem.getDisplayTitle() +
-        "\n\n" +
-        (diff({ ...preprintJSON }, { ...preprintItem.toJSON() }) ||
-          "No changes"),
+      "Scalono wpisy",
+      preprintItem.getDisplayTitle(),
+      changedFields({ ...preprintJSON }, { ...preprintItem.toJSON() }),
     );
   }
 }
