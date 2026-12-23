@@ -7,11 +7,9 @@ import { catchError } from "./error";
 export class PreferPDF {
   @catchError
   static menuItem(): _ZoteroTypes.MenuManager.LibraryMenuOptions["menus"][number] {
-    const menuIcon = `chrome://${config.addonRef}/content/icons/favicon.svg`;
     return {
       menuType: "menuitem",
       l10nID: `${config.addonRef}-menuitem-prefer`,
-      icon: menuIcon,
       onCommand: async () => {
         const selectedAttachment =
           Zotero.getActiveZoteroPane()?.getSelectedItems()[0];

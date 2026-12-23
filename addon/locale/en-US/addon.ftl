@@ -3,15 +3,15 @@ menuitem-merge =
 menuitem-prefer =
   .label = Prefer this PDF
 menuitem-update =
-  .label = Update arXiv paper
+  .label = Find and merge published version
 menuitem-update-pdf =
-  .label = Download latest PDF
+  .label = Download publisher PDF
 prefs-title = arXiv Workflow
 
 merge-confirm-title = Merge Items
 merge-confirm-message = Are you sure to merge items with different title?
 
-update-window = Update arXiv Paper
+update-window = Publication search and merge
   .h1-title = arXiv Update Queue
   .col-title = Title
   .col-status = Status
@@ -57,13 +57,13 @@ source-outcome =
   .found = Match found
   .failed = Failed
 
-update-pdf-prompt = Download latest PDF
+update-pdf-prompt = Download publisher PDF
   .download = Downloading PDF...
   .success = PDF downloaded
   .error = Failed to download PDF
 
 menuitem-latest =
-  .label = Update arXiv PDF
+  .label = Add latest arXiv PDF…
 menuitem-history =
   .label = Show arXiv version history
 menuitem-refresh =

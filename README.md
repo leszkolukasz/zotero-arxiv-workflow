@@ -4,7 +4,8 @@
 
 All item actions are grouped under **arXiv Workflow** in the right-click menu.
 
-- **Update arXiv PDF** adds the latest revision to a preprint, conference paper or journal article, even after a merge. It keeps existing PDFs and names new files `Title (arXiv v7).pdf`.
+- **Find and merge published version** searches for a published record and can replace preprint metadata. Depending on your settings, it can also update PDFs.
+- **Add latest arXiv PDF…** adds the latest revision to a preprint, conference paper or journal article, even after a merge. It keeps existing PDFs and names new files `Title (arXiv v7).pdf`.
 - **Show arXiv version history** lists submission dates and recognized local copies. Download selected revisions or all missing versions.
 - **Label as published PDF** lets you mark a specific attachment with its venue and year. You can also set Zotero to open newly downloaded latest revisions by default.
 - **Refresh publication metadata** looks up conference and journal records in Crossref. Compare candidates by author, venue, year and DOI, then choose which fields to save.
@@ -182,7 +183,7 @@ This function assumes that the argument is a PDF attachment. Currently, no check
 
 ### 📄 Search for updated version of a preprint
 
-If you have a preprint item and want to find if it has been published in a journal or updated on the preprint server, you can right click on the preprint item and select "Update arXiv paper". Supported preprint servers include [arXiv](https://arxiv.org), [bioRxiv](https://www.biorxiv.org), [medRxiv](https://www.medrxiv.org), [chemRxiv](https://chemrxiv.org), and [PsyArxiv](https://osf.io). This will search:
+If you have a preprint item and want to find if it has been published in a journal or updated on the preprint server, you can right click on the preprint item and select "Find and merge published version". Supported preprint servers include [arXiv](https://arxiv.org), [bioRxiv](https://www.biorxiv.org), [medRxiv](https://www.medrxiv.org), [chemRxiv](https://chemrxiv.org), and [PsyArxiv](https://osf.io). This will search:
 
 1. Published versions by trying:
    1. Related DOI from the preprint server ([arXiv](https://arxiv.org), [bioRxiv](https://www.biorxiv.org), [medRxiv](https://www.medrxiv.org), [chemRxiv](https://chemrxiv.org)), which may be updated if the paper got published
@@ -233,13 +234,13 @@ The call returns as soon as the update window is open; it does not wait for the 
 
 </details>
 
-### 🌐 Download latest PDF
+### 🌐 Download publisher PDF
 
 > [!Tip]
 >
 > This feature requires journal subscription.
 
-Say you have an arXiv paper PDF and import it into Zotero. Zotero finds that it has been published and uses the information from the published version. A few days later you might want to download the published version because it might be different from the arXiv one. With original Zotero, you have to open the journal URL, download the PDF, and add it as an attachment. With this plugin, it is as easy as right click and select "Download latest PDF".
+Say you have an arXiv paper PDF and import it into Zotero. Zotero finds that it has been published and uses the information from the published version. A few days later you might want to download the published version because it might be different from the arXiv one. With original Zotero, you have to open the journal URL, download the PDF, and add it as an attachment. With this plugin, it is as easy as right click and select "Download publisher PDF".
 
 <details>
 <summary>JavaScript API</summary>

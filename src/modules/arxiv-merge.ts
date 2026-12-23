@@ -10,11 +10,9 @@ import { diffWords } from "diff";
 export class arXivMerge {
   @catchError
   static menuItem(): _ZoteroTypes.MenuManager.LibraryMenuOptions["menus"][number] {
-    const menuIcon = `chrome://${config.addonRef}/content/icons/favicon.svg`;
     return {
       menuType: "menuitem",
       l10nID: `${config.addonRef}-menuitem-merge`,
-      icon: menuIcon,
       onCommand: async (ev) => {
         const items = Zotero.getActiveZoteroPane()?.getSelectedItems() ?? [];
         if (items.length !== 2) {

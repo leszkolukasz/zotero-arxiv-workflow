@@ -15,14 +15,11 @@ export function isUpdateMenuVisible(
 }
 
 export class arXivUpdate {
-  static menuIcon = `chrome://${config.addonRef}/content/icons/favicon.svg`;
-
   @catchError
   static menuItem(): _ZoteroTypes.MenuManager.LibraryMenuOptions["menus"][number] {
     return {
       menuType: "menuitem",
       l10nID: `${config.addonRef}-menuitem-update`,
-      icon: arXivUpdate.menuIcon,
       onCommand: async () => {
         const preprintItems = Zotero.getActiveZoteroPane()?.getSelectedItems();
         if (!preprintItems) return;

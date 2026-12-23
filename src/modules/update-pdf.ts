@@ -10,7 +10,6 @@ export class UpdatePDF {
     return {
       menuType: "menuitem",
       l10nID: `${config.addonRef}-menuitem-update-pdf`,
-      icon: UpdatePDF.menuIcon,
       onCommand: async () => {
         const journalItem = Zotero.getActiveZoteroPane()?.getSelectedItems()[0];
         if (journalItem) await UpdatePDF.update(journalItem);

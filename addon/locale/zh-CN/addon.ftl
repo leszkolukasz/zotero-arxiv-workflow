@@ -3,9 +3,9 @@ menuitem-merge =
 menuitem-prefer =
   .label =优先打开此 PDF
 menuitem-update =
-  .label = 更新 arXiv 文章
+  .label = 查找并合并正式发表版本
 menuitem-update-pdf =
-  .label = 下载最新 PDF
+  .label = 下载出版商 PDF
 prefs-title = arXiv 工作流
 
 merge-confirm-title = 合并条目
@@ -57,13 +57,13 @@ source-outcome =
   .found = 找到匹配
   .failed = 失败
 
-update-pdf-prompt = 下载最新 PDF
+update-pdf-prompt = 下载出版商 PDF
   .download = 正在下载 PDF
   .success = PDF 已下载
   .error = PDF 下载失败
 
 menuitem-latest =
-  .label = Update arXiv PDF
+  .label = 添加最新版 arXiv PDF…
 menuitem-history =
   .label = Show arXiv version history
 menuitem-refresh =

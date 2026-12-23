@@ -1,4 +1,4 @@
-# PDF Versions • 0.4.4-beta.3
+# PDF Versions • 0.4.4-beta.4
 
 This fork uses the upstream add-on ID and preferences. Installing its XPI replaces the upstream build. Keep the upstream installer if you want to switch back. This build omits the upstream update feed. Build locally with Node 22, `npm ci` and `npm run build`. Install `build/zotero-arxiv-workflow.xpi` via Tools → Plugins → Install Plugin From File.
 
@@ -8,7 +8,7 @@ Right-click an item and open **arXiv Workflow**. The submenu shows only actions 
 
 Select one editable conference paper, journal article or preprint, including an entry previously merged by arXiv Workflow.
 
-- **Update arXiv PDF** looks for a version on the first PDF page, in attachment tags and URLs, or in the parent record. If the ID is ambiguous or missing it searches OpenAlex using the paper title. Check the suggestion or paste an arXiv ID. Check both titles before confirming.
+- **Add latest arXiv PDF…** looks for a version on the first PDF page, in attachment tags and URLs, or in the parent record. If the ID is ambiguous or missing it searches OpenAlex using the paper title. Check the suggestion or paste an arXiv ID. Check both titles before confirming.
 - **Show arXiv version history** lists the submission dates. Enter `1,3` or `all` to add missing revisions. A check mark means an identified version is on disk. Unidentified PDFs can result in duplicates. This checks versions, not file hashes.
 - New attachments carry a tag such as `arXiv:1706.03762v7`, a dated title, and a filename ending in `(arXiv v7).pdf`. The two commands leave existing files intact. Zotero or a separate file manager can subsequently rename them.
 - To label a publication, right-click the specific **PDF** and choose **Label as published PDF…**. Enter a short venue and year such as `ICLR 2025`. Confirm the rename. This also renames linked files on disk.
@@ -18,6 +18,6 @@ Select one editable conference paper, journal article or preprint, including an 
 
 **Refresh publication metadata (Crossref)** looks up a conference or journal record by DOI, or searches by title if the DOI is absent or points to arXiv. If multiple records match, compare authors, venue, year and DOI and select **Porównaj zmiany** on a result. A single match opens the comparison directly. Uncheck any fields to keep unchanged. **Wróć do wyników** returns to the list. Only **Zapisz zaznaczone zmiany** writes to Zotero. Escape or **Anuluj bez zapisu** cancels the operation. The lookup covers titles, venue, DOI, publisher, date, pages, volume and issue when supported. Authors and URLs are left alone. Some ML venues have no suitable Crossref record.
 
-The report window shows old → saved values after refresh and merge. Reports accumulate until the window closes. The original **Update arXiv paper** command still runs the original preprint merge workflow, including its optional removal of unannotated attachments. Leave that removal setting off to keep old PDFs. Use **Update arXiv PDF** for a download without changing parent metadata.
+The report window shows old → saved values after refresh and merge. Reports accumulate until the window closes. The original **Find and merge published version** command still runs the original preprint merge workflow, including its optional removal of unannotated attachments. Leave that removal setting off to keep old PDFs. Use **Add latest arXiv PDF…** for a download without changing parent metadata.
 
 Requests send identifiers or titles to arXiv, OpenAlex or Crossref. PDF text extraction runs locally. No scheduled scans are added.
