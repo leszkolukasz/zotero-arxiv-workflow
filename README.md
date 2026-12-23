@@ -4,7 +4,7 @@
 
 All item actions are grouped under **arXiv Workflow** in the right-click menu.
 
-- **Find and merge published version** searches for a published record and can replace preprint metadata. Depending on your settings, it can also update PDFs.
+- **Find and merge published version** searches for a published record and can replace preprint metadata. It automatically names recognized stored PDFs after merging using the published title, including the original arXiv attachment. The report lists changes and skipped files.
 - **Add latest arXiv PDF…** adds the latest revision to a preprint, conference paper or journal article, even after a merge. It keeps existing PDFs and names new files `Title (arXiv v7).pdf`.
 - **Show arXiv version history** lists submission dates and recognized local copies. Download selected revisions or all missing versions.
 - **Organize PDF names…** previews every PDF under the selected item. Check the source, edit the arXiv version or publication venue, and apply both attachment titles and filenames. Unidentified files start as “Bez zmian”.

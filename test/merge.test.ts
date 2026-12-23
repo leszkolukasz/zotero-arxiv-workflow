@@ -109,6 +109,62 @@ describe("merge", function () {
     return dates;
   }
 
+  it("names the original arXiv and published PDFs after merge and leaves supplements alone", async function () {
+    const { preprintItem, publishedItem } = await createMergeItems({
+      publishedType: "conferencePaper",
+      publishedFields: {
+        conferenceName: "International Conference on Learning Representations",
+        date: "2023",
+        title: "Example Paper",
+      },
+    });
+    const attach = async (parent: Zotero.Item, title: string, url: string) => {
+      const tmp = Zotero.getTempDirectory().clone();
+      tmp.append("workflow-" + Zotero.Utilities.randomString(16) + ".pdf");
+      try {
+        await Zotero.File.putContentsAsync(
+          tmp,
+          "%PDF-1.4\n%" + url + "\n%%EOF",
+        );
+        const a = await Zotero.Attachments.importFromFile({
+          file: tmp.path,
+          parentItemID: parent.id,
+          contentType: "application/pdf",
+        });
+        a.setField("title", title);
+        a.setField("url", url);
+        await a.saveTx();
+        return a;
+      } finally {
+        if (tmp.exists()) tmp.remove(false);
+      }
+    };
+    const original = await attach(
+      preprintItem,
+      "PDF",
+      "https://arxiv.org/pdf/1234.5678v2",
+    );
+    const supplement = await attach(
+      preprintItem,
+      "Supplement",
+      "https://example.com/supplement.pdf",
+    );
+    const published = await attach(
+      publishedItem,
+      "Published PDF",
+      "https://example.com/published.pdf",
+    );
+    await plugin.api.merge(preprintItem, publishedItem, true);
+    assert.equal(original.attachmentFilename, "Example Paper (arXiv v2).pdf");
+    assert.equal(original.getField("title"), "arXiv v2");
+    assert.equal(published.getField("title"), "Published · ICLR 2023");
+    assert.equal(
+      published.attachmentFilename,
+      "Example Paper (Published - ICLR 2023).pdf",
+    );
+    assert.equal(supplement.getField("title"), "Supplement");
+  });
+
   it("should keep the arXiv URL when merge.arXivURL is enabled", async function () {
     setPluginPref("merge.arXivURL", true);
     const { preprintItem, publishedItem } = await createMergeItems();

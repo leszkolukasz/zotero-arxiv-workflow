@@ -1,3 +1,4 @@
+import { renameMerged, type DownloadSource } from "./versions/names";
 import { report } from "../utils/report";
 import { changedFields } from "../utils/versions";
 import { config } from "../../package.json";
@@ -137,6 +138,7 @@ export class arXivMerge {
     preprintItem: Zotero.Item,
     publishedItem: Zotero.Item,
     suppressWarn = false,
+    downloads = new Map<number, DownloadSource>(),
   ) {
     if (
       !suppressWarn &&
@@ -146,6 +148,7 @@ export class arXivMerge {
     ) {
       return;
     }
+    const preprintIDs = new Set(preprintItem.getAttachments());
     const journalJSON = publishedItem.toJSON();
     const preprintJSON = preprintItem.toJSON();
 
@@ -311,10 +314,23 @@ export class arXivMerge {
     }
     await Zotero.Items.merge(preprintItem, [publishedItem]);
     preprintItem.clearBestAttachmentState();
+    const pdf = await renameMerged(
+      preprintItem,
+      preprintIDs,
+      String(preprintJSON.url || ""),
+      downloads,
+    );
     report(
       "Scalono wpisy",
-      preprintItem.getDisplayTitle(),
-      changedFields({ ...preprintJSON }, { ...preprintItem.toJSON() }),
+      preprintItem.getDisplayTitle() +
+        (pdf.skipped.length
+          ? "\n\nPominięte pliki • sprawdź w Organize PDF names…\n" +
+            pdf.skipped.join("\n")
+          : ""),
+      [
+        ...changedFields({ ...preprintJSON }, { ...preprintItem.toJSON() }),
+        ...pdf.changes,
+      ],
     );
   }
 }

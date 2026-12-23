@@ -1,4 +1,4 @@
-# PDF Versions • 0.4.4-beta.7
+# PDF Versions • 0.4.4-beta.8
 
 This fork uses the upstream add-on ID and preferences. Installing its XPI replaces the upstream build. Keep the upstream installer if you want to switch back. This build omits the upstream update feed. Build locally with Node 22, `npm ci` and `npm run build`. Install `build/zotero-arxiv-workflow.xpi` via Tools → Plugins → Install Plugin From File.
 
@@ -15,13 +15,15 @@ Select one editable conference paper, journal article or preprint, including an 
 
 ## Which command changes names?
 
-| Command                                                      | Existing PDFs                                       | New downloads                           |
-| ------------------------------------------------------------ | --------------------------------------------------- | --------------------------------------- |
-| Organize PDF names…                                          | Preview and rename selected files under one parent  | None                                    |
-| Add latest arXiv PDF… / Show arXiv version history           | No                                                  | Named with arXiv version                |
-| Download publisher PDF                                       | No                                                  | Names the new stored PDF                |
-| Find and merge published version                             | No bulk rename. Original merge settings still apply | Names recognizable new stored downloads |
-| Refresh publication metadata / Prefer this PDF / Merge arXiv | No naming pass                                      | None                                    |
+| Command                                            | Existing PDFs                                                    | New downloads                           |
+| -------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------- |
+| Organize PDF names…                                | Preview and rename selected files under one parent               | None                                    |
+| Add latest arXiv PDF… / Show arXiv version history | No                                                               | Named with arXiv version                |
+| Download publisher PDF                             | No                                                               | Names the new stored PDF                |
+| Find and merge published version / Merge arXiv     | Renames recognized stored PDFs using the final publication title | Names recognizable new stored downloads |
+| Refresh publication metadata / Prefer this PDF     | No naming pass                                                   | None                                    |
+
+After merging, check the change report for renamed and skipped files. Linked files, conflicting versions and unrecognized PDFs require manual review. A confirmed arXiv PDF without an identifiable number gets the suffix `(arXiv)` rather than an assumed latest version.
 
 Right-click the parent or one of its PDF attachments and choose **arXiv Workflow → Organize PDF names…**. Use the three buttons **Bez zmian**, **arXiv** and **Published** to choose a source for each PDF. The active button is blue. Switching back restores the version or venue you typed. The star identifies Zotero's default attachment. Use **Otwórz PDF** to verify the source. Conflicts and unidentified files start as **Bez zmian**. A versionless arXiv URL alone cannot establish the version. Enter a known number or leave the number blank for an unknown revision. **Zmień nazwy** changes the attachment title and filename, including linked files on disk. A filename collision is reported instead of overwriting another file. This command does not download, merge, delete, change the default PDF or edit citation fields.
 

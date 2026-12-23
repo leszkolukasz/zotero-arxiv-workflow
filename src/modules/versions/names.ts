@@ -376,3 +376,97 @@ export function dialog(
     ),
   );
 }
+
+export type DownloadSource = { kind: "arxiv" | "published"; version?: string };
+export async function renameMerged(
+  parent: Zotero.Item,
+  preprintIDs: Set<number>,
+  preprintURL: string,
+  downloads: Map<number, DownloadSource>,
+) {
+  const changes: Change[] = [];
+  const skipped: string[] = [];
+  const arxiv = arxivRef(preprintURL);
+  for (const id of parent.getAttachments()) {
+    try {
+      const a = await Zotero.Items.getAsync(id);
+      if (!a || !a.isPDFAttachment() || a.deleted) continue;
+      const old = a.getField("title"),
+        file = a.attachmentFilename;
+      if (
+        !a.isEditable() ||
+        a.isLinkedFileAttachment() ||
+        !(await a.fileExists())
+      ) {
+        skipped.push(file);
+        continue;
+      }
+      const source = downloads.get(id);
+      if (
+        !source &&
+        /\b(supp(?:lement(?:ary|al)?)?|appendix|errata|review|slides|poster|suplement|dodatek)\b/i.test(
+          old + " " + file,
+        )
+      ) {
+        skipped.push(file);
+        continue;
+      }
+      const stamp = await readStamp(a);
+      const tags = a.getTags().map((t) => t.tag);
+      const url = a.getField("url");
+      const found = identify(stamp, url, tags, old, file);
+      const ref =
+        arxivRef(stamp) ||
+        tags
+          .filter((t) => /^arxiv:/i.test(t))
+          .map(arxivRef)
+          .find(Boolean) ||
+        arxivRef(url);
+      const original = preprintIDs.has(id);
+      let plan: Plan | undefined;
+      if (
+        found.kind === "arxiv" &&
+        (!arxiv || !ref || ref.id === arxiv.id) &&
+        (!source?.version || found.detail === source.version)
+      ) {
+        plan = names(parent.getField("title"), "arxiv", found.detail);
+      } else if (!ref?.version && found.kind !== "arxiv") {
+        if (
+          source?.kind === "arxiv" ||
+          (original &&
+            arxiv &&
+            ref?.id === arxiv.id &&
+            found.kind !== "published")
+        ) {
+          plan = names(
+            parent.getField("title"),
+            "arxiv",
+            source?.version || "",
+          );
+        } else if (
+          !ref &&
+          (source?.kind === "published" ||
+            found.kind === "published" ||
+            (!original &&
+              parent.itemType !== "preprint" &&
+              /^(?:full text PDF|PDF|Full Text)$/i.test(old) &&
+              url &&
+              url === parent.getField("url")))
+        ) {
+          plan = names(parent.getField("title"), "published", venueOf(parent));
+        }
+      }
+      if (!plan) {
+        skipped.push(file);
+        continue;
+      }
+      if (plan.title === old && plan.file === file) continue;
+      await applyName(a, plan);
+      if (old !== plan.title) changes.push(["Tytuł PDF", old, plan.title]);
+      if (file !== plan.file) changes.push(["Plik", file, plan.file]);
+    } catch (e) {
+      skipped.push("PDF #" + id + " • " + String(e));
+    }
+  }
+  return { changes, skipped };
+}
