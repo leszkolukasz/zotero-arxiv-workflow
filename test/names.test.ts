@@ -131,14 +131,32 @@ describe("PDF naming", function () {
         },
       ]);
       const w = Array.from(reviews).pop()!;
-      for (let i = 0; i < 100 && !w.document.querySelector("select"); i++)
+      for (
+        let i = 0;
+        i < 100 && !w.document.querySelector(".sources button");
+        i++
+      )
         await Zotero.Promise.delay(35);
       const d = w.document;
       const save = d.getElementById("save") as HTMLButtonElement;
       assert.isTrue(save.disabled);
-      const select = d.querySelector("select")!;
-      select.value = "published";
-      select.dispatchEvent(new w.Event("change"));
+      const button = (kind: string) =>
+        d.querySelector('[data-source="' + kind + '"]') as HTMLButtonElement;
+      const field = d.querySelector(".controls input") as HTMLInputElement;
+      button("arxiv").click();
+      assert.equal(button("arxiv").getAttribute("aria-pressed"), "true");
+      assert.isFalse(field.hidden);
+      field.value = "3";
+      field.dispatchEvent(new w.Event("input"));
+      assert.include(d.querySelector(".proposed")!.textContent, "arXiv v3");
+      button("skip").click();
+      assert.isTrue(field.hidden);
+      assert.isTrue(save.disabled);
+      button("published").click();
+      assert.equal(field.value, "ICLR 2023");
+      button("arxiv").click();
+      assert.equal(field.value, "3");
+      button("published").click();
       assert.include(
         d.querySelector(".proposed")!.textContent,
         "Published - ICLR 2023",

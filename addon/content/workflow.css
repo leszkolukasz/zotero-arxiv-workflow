@@ -298,11 +298,12 @@ section + section {
 }
 .controls {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   margin: 12px 0;
 }
-.controls input,
-.controls select {
+.controls input {
   font: inherit;
   background: var(--bg);
   color: var(--ink);
@@ -322,4 +323,35 @@ section + section {
   color: var(--new);
   font-weight: 600;
   font-size: 13px;
+}
+.controls button {
+  margin: 0;
+}
+.sources {
+  display: inline-flex;
+  gap: 3px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 3px;
+}
+.sources button {
+  padding: 7px 12px;
+  color: var(--muted);
+  background: transparent;
+  border-radius: 6px;
+}
+.sources button:hover {
+  border-color: var(--blue);
+}
+.sources button[aria-pressed="true"] {
+  color: white;
+  background: #215fc4;
+  border-color: #215fc4;
+}
+.controls input {
+  min-width: min(100%, 200px);
+}
+.controls input[aria-invalid="true"] {
+  border-color: #d25d40;
 }

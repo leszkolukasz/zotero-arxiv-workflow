@@ -289,15 +289,27 @@ export function dialog(
           }
           add(card, "p", row.evidence);
           const controls = add(card, "div", "", "controls");
-          const select = add(controls, "select") as HTMLSelectElement;
-          select.setAttribute("aria-label", "Źródło PDF");
+          const group = add(controls, "div", "", "sources");
+          group.setAttribute("role", "group");
+          group.setAttribute("aria-label", "Źródło PDF: " + row.old.file);
+          let kind = row.kind;
+          const drafts: Record<Kind, string> = {
+            skip: "",
+            arxiv: row.kind === "arxiv" ? row.detail : "",
+            published:
+              row.kind === "published" && row.detail ? row.detail : venue,
+          };
+          const buttons = new Map<Kind, HTMLButtonElement>();
           for (const [key, text] of [
             ["skip", "Bez zmian"],
             ["arxiv", "arXiv"],
             ["published", "Published"],
-          ])
-            (add(select, "option", text) as HTMLOptionElement).value = key;
-          select.value = row.kind;
+          ] as const) {
+            const button = add(group, "button", text) as HTMLButtonElement;
+            button.type = "button";
+            button.dataset.source = key;
+            buttons.set(key, button);
+          }
           const input = add(controls, "input") as HTMLInputElement;
           const open = add(controls, "button", "Otwórz PDF");
           open.onclick = async () => {
@@ -311,7 +323,7 @@ export function dialog(
           };
           const after = add(card, "div", "", "proposed");
           const update = () => {
-            const kind = select.value as Kind;
+            drafts[kind] = input.value;
             const plan = names(title, kind, input.value);
             row.plan = undefined;
             input.setAttribute(
@@ -321,7 +333,7 @@ export function dialog(
             if (!plan) {
               after.textContent =
                 kind === "skip"
-                  ? ""
+                  ? "Ten plik zachowa obie nazwy."
                   : "Podaj numer wersji, np. 3, lub zostaw puste pole.";
               return count();
             }
@@ -334,24 +346,23 @@ export function dialog(
             }
             count();
           };
-          const reset = () => {
-            input.hidden = select.value === "skip";
+          const choose = (next: Kind) => {
+            kind = next;
+            for (const [key, button] of buttons)
+              button.setAttribute("aria-pressed", String(key === kind));
+            input.hidden = kind === "skip";
             input.placeholder =
-              select.value === "arxiv"
+              kind === "arxiv"
                 ? "Numer wersji, np. 3 (puste = nieznana)"
                 : "Konferencja i rok, np. ICLR 2023";
             input.setAttribute("aria-label", input.placeholder);
-            input.value =
-              select.value === row.kind && row.detail
-                ? row.detail
-                : select.value === "published"
-                  ? venue
-                  : "";
+            input.value = drafts[kind];
             update();
           };
-          select.onchange = reset;
+          for (const [key, button] of buttons)
+            button.onclick = () => choose(key);
           input.oninput = update;
-          reset();
+          choose(kind);
         }
         count();
         save.onclick = () => {
