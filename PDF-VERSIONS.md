@@ -1,4 +1,4 @@
-# PDF Versions • 0.4.4-beta.5
+# PDF Versions • 0.4.4-beta.6
 
 This fork uses the upstream add-on ID and preferences. Installing its XPI replaces the upstream build. Keep the upstream installer if you want to switch back. This build omits the upstream update feed. Build locally with Node 22, `npm ci` and `npm run build`. Install `build/zotero-arxiv-workflow.xpi` via Tools → Plugins → Install Plugin From File.
 
@@ -10,9 +10,26 @@ Select one editable conference paper, journal article or preprint, including an 
 
 - **Add latest arXiv PDF…** looks for a version on the first PDF page, in attachment tags and URLs, or in the parent record. If the ID is ambiguous or missing it searches OpenAlex using the paper title. Check the suggestion or paste an arXiv ID. Check both titles before confirming.
 - **Show arXiv version history** lists the submission dates. Enter `1,3` or `all` to add missing revisions. A check mark means an identified version is on disk. Unidentified PDFs can result in duplicates. This checks versions, not file hashes.
-- New attachments carry a tag such as `arXiv:1706.03762v7`, a dated title, and a filename ending in `(arXiv v7).pdf`. The two commands leave existing files intact. Zotero or a separate file manager can subsequently rename them.
-- To label a publication, right-click the specific **PDF** and choose **Label as published PDF…**. Enter a short venue and year such as `ICLR 2025`. Confirm the rename. This also renames linked files on disk.
+- New attachments carry a tag such as `arXiv:1706.03762v7`, a versioned title, and a filename ending in `(arXiv v7).pdf`. The two commands leave existing files intact. Zotero or a separate file manager can subsequently rename them.
 - To change the default on new downloads, enable **Prefer newly downloaded latest arXiv PDF**. This uses the upstream preference mechanism, which changes the attachment URL and date added. The version tag remains. It is off by default.
+
+## Which command changes names?
+
+| Command                                                      | Existing PDFs                                       | New downloads                           |
+| ------------------------------------------------------------ | --------------------------------------------------- | --------------------------------------- |
+| Organize PDF names…                                          | Preview and rename selected files under one parent  | None                                    |
+| Add latest arXiv PDF… / Show arXiv version history           | No                                                  | Named with arXiv version                |
+| Download publisher PDF                                       | No                                                  | Names the new stored PDF                |
+| Find and merge published version                             | No bulk rename. Original merge settings still apply | Names recognizable new stored downloads |
+| Refresh publication metadata / Prefer this PDF / Merge arXiv | No naming pass                                      | None                                    |
+
+Right-click the parent or one of its PDF attachments and choose **arXiv Workflow → Organize PDF names…**. The star identifies Zotero's default attachment. Use **Otwórz PDF** to verify the source. Conflicts and unidentified files start as **Bez zmian**. A versionless arXiv URL alone cannot establish the version. Enter a known number or leave the number blank for an unknown revision. **Zmień nazwy** changes the attachment title and filename, including linked files on disk. A filename collision is reported instead of overwriting another file. This command does not download, merge, delete, change the default PDF or edit citation fields.
+
+| Attachment title        | Filename                          |
+| ----------------------- | --------------------------------- |
+| arXiv v2                | Paper (arXiv v2).pdf              |
+| arXiv · wersja nieznana | Paper (arXiv).pdf                 |
+| Published · ICLR 2023   | Paper (Published - ICLR 2023).pdf |
 
 ## Refresh and review
 

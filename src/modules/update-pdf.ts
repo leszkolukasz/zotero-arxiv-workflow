@@ -1,3 +1,4 @@
+import { nameDownload } from "./versions/names";
 import { config } from "../../package.json";
 import { getString } from "../utils/locale";
 import { catchError } from "./error";
@@ -44,6 +45,7 @@ export class UpdatePDF {
     } catch (e) {
       ztoolkit.log("Error updating PDF:", e);
     }
+    if (attachmentItem) await nameDownload(journalItem, attachmentItem);
     popupWin
       .changeLine({
         text: tr(attachmentItem ? "success" : "error"),

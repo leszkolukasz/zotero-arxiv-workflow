@@ -68,8 +68,8 @@ menuitem-history =
   .label = Show arXiv version history
 menuitem-refresh =
   .label = Refresh publication metadata…
-menuitem-published =
-  .label = Label as published PDF…
+menuitem-organize =
+  .label = Organize PDF names…
 
 workflow-menu =
   .label = arXiv Workflow

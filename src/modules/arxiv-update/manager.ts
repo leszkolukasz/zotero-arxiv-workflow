@@ -1,3 +1,4 @@
+import { nameDownload } from "../versions/names";
 import PQueue from "p-queue";
 import { getString } from "../../utils/locale";
 import { getPref } from "../../utils/prefs";
@@ -406,6 +407,7 @@ export class UpdateManager {
     if (!targetItem) return reportProgress("download-error");
     await targetItem.saveTx();
 
+    const newFiles: { file: Zotero.Item; version?: string }[] = [];
     let hasErrorDownloadingPDF = false;
     if (
       published &&
@@ -420,6 +422,7 @@ export class UpdateManager {
           { methods: ["doi"] },
         );
         if (attachment) {
+          newFiles.push({ file: attachment });
           attachment.setField("title", published.title);
           await attachment.saveTx();
         } else {
@@ -435,6 +438,8 @@ export class UpdateManager {
       reportProgress("downloading-pdf");
       try {
         const attachment = await this.downloadArXivPDF(targetItem, arxiv);
+        const version = arxiv.title.match(/arXiv v(\d+)/i)?.[1];
+        if (attachment && version) newFiles.push({ file: attachment, version });
         if (!attachment) {
           hasErrorDownloadingPDF = true;
         }
@@ -446,6 +451,9 @@ export class UpdateManager {
 
     await arXivMerge.merge(preprintItem, targetItem, true);
 
+    for (const { file, version } of newFiles)
+      if (!file.deleted && file.parentItemID === preprintItem.id)
+        await nameDownload(preprintItem, file, version);
     if (hasErrorDownloadingPDF) {
       reportProgress(
         "updated",

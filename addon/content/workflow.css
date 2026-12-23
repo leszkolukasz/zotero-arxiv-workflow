@@ -296,3 +296,30 @@ section + section {
   font-size: 16px;
   font-weight: 600;
 }
+.controls {
+  display: flex;
+  gap: 12px;
+  margin: 12px 0;
+}
+.controls input,
+.controls select {
+  font: inherit;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 12px;
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+.controls input {
+  flex: 1;
+  min-width: 0;
+}
+.proposed {
+  white-space: pre-line;
+  color: var(--new);
+  font-weight: 600;
+  font-size: 13px;
+}

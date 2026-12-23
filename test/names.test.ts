@@ -1,0 +1,155 @@
+import { assert } from "chai";
+import {
+  names,
+  identify,
+  applyName,
+  dialog,
+  venueOf,
+} from "@/modules/versions/names";
+import { reviews } from "@/modules/versions/review";
+import { createPDFAttachment } from "./helpers";
+
+describe("PDF naming", function () {
+  it("distinguishes arXiv versions from the publication and never invents a number", function () {
+    assert.deepEqual(names("Flow Matching", "arxiv", "v3"), {
+      title: "arXiv v3",
+      file: "Flow Matching (arXiv v3).pdf",
+    });
+    assert.equal(
+      names("Flow Matching", "published", "ICLR 2023")?.file,
+      "Flow Matching (Published - ICLR 2023).pdf",
+    );
+    assert.equal(
+      names("Flow Matching", "arxiv", "")?.file,
+      "Flow Matching (arXiv).pdf",
+    );
+    assert.isUndefined(names("Flow Matching", "arxiv", "0"));
+    assert.isUndefined(names("Flow Matching", "skip", ""));
+    const item = new Zotero.Item("conferencePaper");
+    item.setField("date", "2023");
+    item.setField(
+      "conferenceName",
+      "International Conference on Learning Representations",
+    );
+    assert.equal(venueOf(item), "ICLR 2023");
+  });
+
+  it("keeps conflicting or missing evidence unselected", function () {
+    assert.equal(
+      identify("arXiv:2210.02747v2", "", [], "PDF", "paper.pdf").detail,
+      "2",
+    );
+    assert.equal(
+      identify("", "https://arxiv.org/pdf/2210.02747", [], "PDF", "paper.pdf")
+        .kind,
+      "skip",
+    );
+    assert.equal(
+      identify(
+        "arXiv:2210.02747v2",
+        "",
+        ["arXiv:2210.02747v1"],
+        "PDF",
+        "paper.pdf",
+      ).kind,
+      "skip",
+    );
+    assert.equal(
+      identify("", "", [], "Supplement", "paper 1.pdf").kind,
+      "skip",
+    );
+  });
+
+  it("does not overwrite an existing filename or change the title on collision", async function () {
+    const a = new Zotero.Item("attachment");
+    a.attachmentLinkMode = Zotero.Attachments.LINK_MODE_IMPORTED_URL;
+    a.attachmentPath = "storage:old.pdf";
+    a.setField("title", "PDF");
+    let overwrite = true;
+    a.renameAttachmentFile = async (_, force) => {
+      overwrite = !!force;
+      return -1;
+    };
+    let failed = false;
+    try {
+      await applyName(a, { title: "arXiv v2", file: "Paper (arXiv v2).pdf" });
+    } catch {
+      failed = true;
+    }
+    assert.isTrue(failed);
+    assert.isFalse(overwrite);
+    assert.equal(a.getField("title"), "PDF");
+  });
+
+  it("renames a real stored file while retaining its attachment ID", async function () {
+    this.timeout(10000);
+    const parent = new Zotero.Item("conferencePaper");
+    parent.setField("title", "Example");
+    await parent.saveTx();
+    const tmp = Zotero.getTempDirectory().clone();
+    tmp.append("workflow-" + Zotero.Utilities.randomString(16) + ".pdf");
+    try {
+      await Zotero.File.putContentsAsync(tmp, "%PDF-1.4\n%%EOF");
+      const a = await Zotero.Attachments.importFromFile({
+        file: tmp.path,
+        parentItemID: parent.id,
+        contentType: "application/pdf",
+      });
+      const id = a.id;
+      const plan = names("Example", "arxiv", "2")!;
+      await applyName(a, plan);
+      assert.equal(a.attachmentFilename, "Example (arXiv v2).pdf");
+      assert.equal(a.getField("title"), "arXiv v2");
+      assert.isTrue(await a.fileExists());
+      assert.deepEqual(parent.getAttachments(), [id]);
+    } finally {
+      if (tmp.exists()) tmp.remove(false);
+      await parent.eraseTx();
+    }
+  });
+
+  it("previews linked files and cancels without changing the attachment", async function () {
+    this.timeout(10000);
+    const parent = new Zotero.Item("conferencePaper");
+    parent.setField("title", "Flow Matching for Generative Modeling");
+    await parent.saveTx();
+    try {
+      const a = await createPDFAttachment(parent, {
+        title: "PDF",
+        path: "/tmp/fixture.pdf",
+        url: "",
+      });
+      const answer = dialog(parent.getField("title"), "ICLR 2023", [
+        {
+          a,
+          old: { title: "PDF", file: "fixture.pdf" },
+          kind: "skip",
+          detail: "",
+          evidence: "Nie rozpoznano źródła",
+          missing: false,
+          primary: true,
+        },
+      ]);
+      const w = Array.from(reviews).pop()!;
+      for (let i = 0; i < 100 && !w.document.querySelector("select"); i++)
+        await Zotero.Promise.delay(35);
+      const d = w.document;
+      const save = d.getElementById("save") as HTMLButtonElement;
+      assert.isTrue(save.disabled);
+      const select = d.querySelector("select")!;
+      select.value = "published";
+      select.dispatchEvent(new w.Event("change"));
+      assert.include(
+        d.querySelector(".proposed")!.textContent,
+        "Published - ICLR 2023",
+      );
+      assert.isFalse(save.disabled);
+      (d.getElementById("cancel") as HTMLElement).click();
+      assert.isFalse(await answer);
+      assert.equal(a.getField("title"), "PDF");
+    } finally {
+      for (const w of reviews) w.close();
+      await parent.eraseTx();
+    }
+  });
+});

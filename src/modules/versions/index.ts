@@ -1,3 +1,4 @@
+import { organize, names, readStamp, applyName } from "./names";
 import { lookup } from "./lookup";
 import { review, type Candidate } from "./review";
 import { config } from "../../../package.json";
@@ -45,18 +46,8 @@ export async function versions(
       a.getTags().some((t) => arxivRef(t.tag)?.version)
     )
       continue;
-    try {
-      const text = (await Zotero.PDFWorker.getFullText(a.id, 1)).text;
-      const stamp = text
-        .match(
-          /arXiv:\s*(?:[a-z.-]+\/\d{7}|\d{4}\.\d{4,5})v\d+\s+\[[^\]]+\]/i,
-        )?.[0]
-        .split("[")[0]
-        .trim();
-      if (stamp) stamps.set(a.id, stamp);
-    } catch (e) {
-      ztoolkit.log(e);
-    }
+    const stamp = await readStamp(a);
+    if (stamp) stamps.set(a.id, stamp);
   }
   const refs = [
     ...stamps.values(),
@@ -162,7 +153,8 @@ export async function versions(
     for (const { v, date } of todo) {
       if (log.length) await Zotero.Promise.delay(3100);
       const key = id + "v" + v;
-      const title = "arXiv v" + v + " · " + date;
+      const plan = names(item.getField("title"), "arxiv", String(v))!;
+      const title = plan.title;
       const a = await importPDF({
         parentItemID: item.id,
         libraryID: item.libraryID,
@@ -173,20 +165,10 @@ export async function versions(
         referrer: url,
       });
       if (!a || !a.isPDFAttachment()) throw Error("PDF unavailable: " + key);
-      log.push(title + " • " + key);
+      log.push(title + " · " + date + " • " + key);
       a.addTag("arXiv:" + key);
-      a.setField("title", title);
       await a.saveTx();
-      const base = Zotero.File.getValidFileName(item.getField("title")).slice(
-        0,
-        100,
-      );
-      const file = base + " (arXiv v" + v + ").pdf";
-      if (
-        a.attachmentFilename !== file &&
-        (await a.renameAttachmentFile(file, false)) !== true
-      )
-        log.push("Could not rename " + file);
+      await applyName(a, plan);
       if (v === rows[0].v && getPref("versions.prefer"))
         await PreferPDF.prefer(a);
     }
@@ -295,55 +277,10 @@ export async function refresh(
   );
 }
 
-async function markPublished(a: Zotero.Item) {
-  const parent = a.parentItem;
-  if (!parent) return;
-  const venue = win().prompt(
-    "Wpisz nazwę konferencji lub czasopisma i rok, np. ICLR 2025. Za chwilę zobaczysz proponowaną nazwę pliku.",
-    [
-      parent.getField("conferenceName") ||
-        parent.getField("publicationTitle") ||
-        "Published",
-      parent.getField("year"),
-    ]
-      .filter(Boolean)
-      .join(" "),
-  );
-  if (!venue?.trim()) return;
-  const before = a.getField("title") + " • " + a.attachmentFilename;
-  const file =
-    Zotero.File.getValidFileName(
-      parent.getField("title").slice(0, 100) +
-        " (" +
-        venue.trim().slice(0, 44) +
-        ")",
-    ) + ".pdf";
-  if (
-    !win().confirm(
-      "Zmienić nazwę pliku na dysku i oznaczyć go jako opublikowany?\n" +
-        before +
-        " → " +
-        file,
-    )
-  )
-    return;
-  if (
-    a.attachmentFilename !== file &&
-    (await a.renameAttachmentFile(file, false)) !== true
-  )
-    throw Error("Could not rename " + file);
-  a.setField("title", "Published · " + venue.trim());
-  await a.saveTx();
-  report(
-    "Published PDF",
-    before + " → " + a.getField("title") + " • " + a.attachmentFilename,
-  );
-}
-
 const busy = new Set<number>();
 export function versionMenus() {
   const menus: _ZoteroTypes.MenuManager.LibraryMenuOptions["menus"] = [];
-  for (const action of ["latest", "history", "refresh", "published"]) {
+  for (const action of ["latest", "history", "refresh", "organize"]) {
     const selected = () =>
       Zotero.getActiveZoteroPane()?.getSelectedItems() || [];
     menus.push({
@@ -351,10 +288,11 @@ export function versionMenus() {
       l10nID: config.addonRef + "-menuitem-" + action,
       onShowing: (_e, { setVisible }) => {
         const items = selected();
-        if (action === "published")
+        if (action === "organize")
           return setVisible(
             items.length === 1 &&
-              PreferPDF.canPrefer(items) &&
+              (PreferPDF.canPrefer(items) ||
+                (items[0].isRegularItem() && items[0].numAttachments() > 0)) &&
               items[0].isEditable(),
           );
         setVisible(
@@ -368,11 +306,15 @@ export function versionMenus() {
         );
       },
       onCommand: async () => {
-        const [item] = selected();
+        const [selectedItem] = selected();
+        const item =
+          action === "organize" && selectedItem?.parentItem
+            ? selectedItem.parentItem
+            : selectedItem;
         if (!item || busy.has(item.id)) return;
         busy.add(item.id);
         try {
-          if (action === "published") await markPublished(item);
+          if (action === "organize") await organize(item);
           else if (action === "refresh") await refresh(item);
           else await versions(item, action === "history");
         } catch (e) {
