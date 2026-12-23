@@ -5,7 +5,7 @@
 - **Update arXiv PDF** adds the latest revision to a preprint, conference paper or journal article, even after a merge. It keeps existing PDFs and names new files `Title (arXiv v7).pdf`.
 - **Show arXiv version history** lists submission dates and recognized local copies. Download selected revisions or all missing versions.
 - **Label as published PDF** lets you mark a specific attachment with its venue and year. You can also set Zotero to open newly downloaded latest revisions by default.
-- **Refresh publication metadata** looks up conference and journal records in Crossref. Preview the changes before saving.
+- **Refresh publication metadata** looks up conference and journal records in Crossref. Compare candidates by author, venue, year and DOI, then choose which fields to save.
 - **Change reports** show old and new field values after a metadata refresh or merge.
 
 The release links below point to the original plugin. Installing this fork replaces the original plugin.

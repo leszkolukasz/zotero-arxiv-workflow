@@ -1,4 +1,4 @@
-# PDF Versions • 0.4.4-beta.1
+# PDF Versions • 0.4.4-beta.2
 
 This fork uses the upstream add-on ID and preferences. Installing its XPI replaces the upstream build. Keep the upstream installer if you want to switch back. This build omits the upstream update feed. Build locally with Node 22, `npm ci` and `npm run build`. Install `build/zotero-arxiv-workflow.xpi` via Tools → Plugins → Install Plugin From File.
 
@@ -14,7 +14,7 @@ Select one editable conference paper, journal article or preprint, including an 
 
 ## Refresh and review
 
-**Refresh publication metadata (Crossref)** looks up a conference or journal record by DOI, or searches by title if the DOI is absent or points to arXiv. Check the proposed changes before applying them. The lookup covers titles, venue, DOI, publisher, date, pages, volume and issue when supported. Authors and URLs are left alone. Some ML venues have no suitable Crossref record.
+**Refresh publication metadata (Crossref)** looks up a conference or journal record by DOI, or searches by title if the DOI is absent or points to arXiv. If multiple records match, compare authors, venue, year and DOI and select **Porównaj zmiany** on a result. A single match opens the comparison directly. Uncheck any fields to keep unchanged. **Wróć do wyników** returns to the list. Only **Zapisz zaznaczone zmiany** writes to Zotero. Escape or **Anuluj bez zapisu** cancels the operation. The lookup covers titles, venue, DOI, publisher, date, pages, volume and issue when supported. Authors and URLs are left alone. Some ML venues have no suitable Crossref record.
 
 The report window shows old → saved values after refresh and merge. Reports accumulate until the window closes. The original **Update arXiv paper** command still runs the original preprint merge workflow, including its optional removal of unannotated attachments. Leave that removal setting off to keep old PDFs. Use **Update arXiv PDF** for a download without changing parent metadata.
 

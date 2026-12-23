@@ -1,3 +1,4 @@
+import { review, type Candidate } from "./review";
 import { config } from "../../../package.json";
 import { arxivRef, historyRows, diff } from "../../utils/versions";
 import { PreferPDF } from "../prefer-pdf";
@@ -85,13 +86,19 @@ export async function versions(
       ztoolkit.log(e);
     }
     const answer = win().prompt(
-      "Confirm arXiv ID or paste URL\n" + [...new Set(candidates)].join("\n"),
+      "Która praca odpowiada wpisowi „" +
+        item.getDisplayTitle() +
+        "”? Wklej identyfikator lub adres arXiv. Przed pobraniem zobaczysz tytuł i wersję.\n" +
+        [...new Set(candidates)].join("\n"),
       ids[0] || candidates[0]?.split(" ")[0] || "",
     );
     if (!answer) return;
     id = arxivRef(answer)?.id;
   }
-  if (!id) throw Error("Invalid arXiv ID");
+  if (!id)
+    throw Error(
+      "Nie rozpoznano adresu. Wklej identyfikator w formacie 1706.03762 lub adres strony arXiv.",
+    );
   const url = "https://arxiv.org/abs/" + id;
   const doc = new (win().DOMParser)().parseFromString(
     await fetchText(url),
@@ -125,7 +132,9 @@ export async function versions(
   let wanted = [rows[0].v];
   if (history) {
     const input = win().prompt(
-      header + list + "\n\nVersions to add (e.g. 1,3 or all)",
+      header +
+        list +
+        "\n\nWpisz numery wersji do pobrania, np. 1,3 lub all dla wszystkich. Wersje oznaczone ✓ są już na dysku.",
       String(rows[0].v),
     );
     if (!input) return;
@@ -134,7 +143,7 @@ export async function versions(
         ? rows.map((r) => r.v)
         : input.split(",").map((s) => Number(s.trim().replace(/^v/, "")));
     if (wanted.some((n) => !rows.some((r) => r.v === n)))
-      throw Error("Invalid version");
+      throw Error("Nie ma takiej wersji. Podaj numery z listy, np. 1,3.");
   }
   const todo = rows
     .filter((r) => wanted.includes(r.v) && !local.has(r.v))
@@ -184,7 +193,7 @@ export async function versions(
 export async function refresh(
   item: Zotero.Item,
   fetchText = request,
-  confirm = (s: string) => win().confirm(s),
+  choose = review,
   show = report,
 ) {
   const before = { ...item.toJSON() };
@@ -206,65 +215,71 @@ export async function refresh(
         ? "proceedings-article"
         : "journal-article"),
   );
-  if (!works.length) throw Error("No matching publication type in Crossref");
-  const w =
-    works.length === 1
-      ? works[0]
-      : works[
-          Number(
-            win().prompt(
-              works
-                .map(
-                  (x: typeof msg, i: number) =>
-                    i + 1 + ". " + x.title?.[0] + " • " + x.DOI,
-                )
-                .join("\n"),
-              "1",
-            ),
-          ) - 1
-        ];
-  if (!w) return;
-  const fields: Record<string, string> = {
-    title: w.title?.[0],
-    DOI: w.DOI,
-    publisher: w.publisher,
-    pages: w.page,
-    volume: w.volume,
-    issue: w.issue,
-    conferenceName: w.event?.name,
-    [item.itemType === "conferencePaper"
-      ? "proceedingsTitle"
-      : "publicationTitle"]: w["container-title"]?.[0],
-    date: w.published?.["date-parts"]?.[0]
-      ?.map((n: number) => String(n).padStart(2, "0"))
-      .join("-"),
-  };
-  const changes = Object.entries(fields).filter(
-    ([k, v]) =>
-      v &&
-      Zotero.ItemFields.isValidForType(
-        Zotero.ItemFields.getID(k),
-        item.itemTypeID,
-      ) &&
-      item.getField(k) !== v &&
-      !(k === "date" && item.getField(k).includes(v)),
+  if (!works.length)
+    return show(
+      "Crossref",
+      "Brak wyników dla tego typu publikacji. Sprawdź tytuł i DOI w Zotero. Niczego nie zmieniono.",
+    );
+  const candidates: Candidate[] = works.map((w: typeof msg): Candidate => {
+    const fields: Record<string, string> = {
+      title: w.title?.[0],
+      DOI: w.DOI,
+      publisher: w.publisher,
+      pages: w.page,
+      volume: w.volume,
+      issue: w.issue,
+      conferenceName: w.event?.name,
+      [item.itemType === "conferencePaper"
+        ? "proceedingsTitle"
+        : "publicationTitle"]: w["container-title"]?.[0],
+      date: w.published?.["date-parts"]?.[0]
+        ?.map((n: number) => String(n).padStart(2, "0"))
+        .join("-"),
+    };
+    const changes = Object.entries(fields).filter(
+      ([k, v]) =>
+        v &&
+        Zotero.ItemFields.isValidForType(
+          Zotero.ItemFields.getID(k),
+          item.itemTypeID,
+        ) &&
+        item.getField(k) !== v &&
+        !(k === "date" && item.getField(k).includes(v)),
+    );
+    return {
+      title: w.title?.[0] || "Brak tytułu",
+      authors:
+        w.author
+          ?.map(
+            (a: { given?: string; family?: string; name?: string }) =>
+              a.name || [a.given, a.family].filter(Boolean).join(" "),
+          )
+          .join(", ") || "Brak danych o autorach",
+      venue:
+        [w.event?.name, w["container-title"]?.[0]]
+          .filter(Boolean)
+          .join(" · ") || "Brak danych o miejscu publikacji",
+      year: String(w.published?.["date-parts"]?.[0]?.[0] || "Brak roku"),
+      doi: w.DOI || "Brak DOI",
+      changes: changes.map(([k, v]) => [k, item.getField(k), v]),
+    };
+  });
+  const changes = await choose(
+    [
+      item.getDisplayTitle(),
+      item.getField("firstCreator"),
+      item.getField("year"),
+      item.getField("conferenceName") || item.getField("publicationTitle"),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    candidates,
   );
-  if (!changes.length) return show("Crossref", "No changes");
-  if (
-    !confirm(
-      item.getDisplayTitle() +
-        "\nCrossref • " +
-        w.DOI +
-        "\n\n" +
-        changes
-          .map(([k, v]) => k + " • " + (item.getField(k) || "—") + " → " + v)
-          .join("\n") +
-        "\n\nApply changes?",
-    )
-  )
-    return;
+  if (!changes.length) return;
   if (diff(before, { ...item.toJSON() }))
-    throw Error("Item changed during lookup. Retry.");
+    throw Error(
+      "Wpis zmienił się podczas wyszukiwania. Niczego nie zapisano. Ponów wyszukiwanie.",
+    );
   try {
     for (const [k, v] of changes) item.setField(k, v);
     await item.saveTx({ notifierData: { skipRenameFile: true } });
@@ -273,7 +288,7 @@ export async function refresh(
     throw e;
   }
   show(
-    "Metadata changes",
+    "Zapisano zmiany metadanych",
     item.getDisplayTitle() + "\n\n" + diff(before, { ...item.toJSON() }),
   );
 }
@@ -282,7 +297,7 @@ async function markPublished(a: Zotero.Item) {
   const parent = a.parentItem;
   if (!parent) return;
   const venue = win().prompt(
-    "Published PDF • venue and year",
+    "Wpisz nazwę konferencji lub czasopisma i rok, np. ICLR 2025. Za chwilę zobaczysz proponowaną nazwę pliku.",
     [
       parent.getField("conferenceName") ||
         parent.getField("publicationTitle") ||
@@ -301,7 +316,15 @@ async function markPublished(a: Zotero.Item) {
         venue.trim().slice(0, 44) +
         ")",
     ) + ".pdf";
-  if (!win().confirm(before + " → " + file + "?")) return;
+  if (
+    !win().confirm(
+      "Zmienić nazwę pliku na dysku i oznaczyć go jako opublikowany?\n" +
+        before +
+        " → " +
+        file,
+    )
+  )
+    return;
   if (
     a.attachmentFilename !== file &&
     (await a.renameAttachmentFile(file, false)) !== true

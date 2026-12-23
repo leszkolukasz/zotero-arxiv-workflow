@@ -1,3 +1,4 @@
+import { review, reviews, type Candidate } from "@/modules/versions/review";
 import { assert } from "chai";
 import { arxivRef, historyRows, diff } from "@/utils/versions";
 import { refresh, versions } from "@/modules/versions";
@@ -49,14 +50,15 @@ describe("versioned papers", function () {
       await refresh(
         item,
         fake,
-        () => false,
+        async () => [],
         () => assert.fail(),
       );
       assert.equal(item.getField("title"), "Old");
       await refresh(
         item,
         fake,
-        () => true,
+        async (_, works) =>
+          works[0].changes.map(([k, , v]): [string, string] => [k, v]),
         (_, v) => {
           log = v;
         },
@@ -114,6 +116,62 @@ describe("versioned papers", function () {
       assert.equal(parent.getAttachments().length, 1);
     } finally {
       await parent.eraseTx();
+    }
+  });
+
+  it("opens a comparison, returns to results and saves only checked fields", async function () {
+    this.timeout(15000);
+    const results: Candidate[] = ["First", "Second"].map((title) => ({
+      title,
+      authors: "Ada Example",
+      year: "2025",
+      doi: "10.1234/abc",
+      venue: "ICML",
+      changes: [
+        ["title", "Old", title],
+        ["pages", "", "10-20"],
+      ],
+    }));
+    async function open() {
+      const answer = review("Old", results);
+      const w = Array.from(reviews).pop()!;
+      for (
+        let i = 0;
+        i < 100 && !w.document.querySelector("article button");
+        i++
+      )
+        await Zotero.Promise.delay(40);
+      const d = w.document;
+      const click = (selector: string) => {
+        const el = d.querySelector(selector) as HTMLElement;
+        assert.exists(
+          el,
+          selector + " " + d.documentElement.textContent?.slice(-250),
+        );
+        el.click();
+      };
+      return { answer, d, click };
+    }
+    try {
+      const first = await open();
+      assert.isTrue(
+        reviews.has(first.d.defaultView!),
+        "review must stay active until cancellation",
+      );
+      assert.lengthOf(first.d.querySelectorAll("article"), 2);
+      first.click("article:nth-child(2) button");
+      assert.include(first.d.getElementById("hint")!.textContent, "Second");
+      first.click("#back");
+      assert.lengthOf(first.d.querySelectorAll("article"), 2);
+      first.click("#cancel");
+      assert.deepEqual(await first.answer, []);
+      const second = await open();
+      second.click("article:nth-child(2) button");
+      second.click("label input");
+      second.click("#save");
+      assert.deepEqual(await second.answer, [["pages", "10-20"]]);
+    } finally {
+      for (const w of reviews) w.close();
     }
   });
 });

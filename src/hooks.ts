@@ -1,3 +1,4 @@
+import { reviews } from "./modules/versions/review";
 import { closeReport } from "./utils/report";
 import { registerVersions } from "./modules/versions";
 import { config } from "../package.json";
@@ -53,6 +54,7 @@ async function onMainWindowUnload(_win: Window): Promise<void> {}
 
 function onShutdown(): void {
   closeReport();
+  for (const w of reviews) w.close();
   if (isWindowAlive(UpdateDialog.window)) {
     UpdateDialog.window.close();
   }
