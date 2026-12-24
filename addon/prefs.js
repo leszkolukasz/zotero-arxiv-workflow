@@ -24,3 +24,7 @@ pref("__prefsPrefix__.merge.trashUnannotatedPDF", false);
 pref("__prefsPrefix__.update.concurrency", 2);
 pref("__prefsPrefix__.update.alwaysShowButton", false);
 pref("__prefsPrefix__.pdf.mode", "arxiv");
+pref(
+  "__prefsPrefix__.pdf.nameTemplate",
+  '{{ firstCreator suffix=" - " }}{{ year suffix=" - " }}{{ title truncate="100" }}',
+);

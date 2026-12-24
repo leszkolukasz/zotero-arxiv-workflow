@@ -118,6 +118,12 @@ describe("merge", function () {
         title: "Example Paper",
       },
     });
+    publishedItem.setCreator(0, {
+      firstName: "Ada",
+      lastName: "Lovelace",
+      creatorType: "author",
+    });
+    await publishedItem.saveTx();
     const attach = async (parent: Zotero.Item, title: string, url: string) => {
       const tmp = Zotero.getTempDirectory().clone();
       tmp.append("workflow-" + Zotero.Utilities.randomString(16) + ".pdf");
@@ -155,12 +161,15 @@ describe("merge", function () {
       "https://example.com/published.pdf",
     );
     await plugin.api.merge(preprintItem, publishedItem, true);
-    assert.equal(original.attachmentFilename, "Example Paper (arXiv v2).pdf");
+    assert.equal(
+      original.attachmentFilename,
+      "Lovelace - 2023 - Example Paper (arXiv v2).pdf",
+    );
     assert.equal(original.getField("title"), "arXiv v2");
     assert.equal(published.getField("title"), "Published · ICLR 2023");
     assert.equal(
       published.attachmentFilename,
-      "Example Paper (Published - ICLR 2023).pdf",
+      "Lovelace - 2023 - Example Paper (Published - ICLR 2023).pdf",
     );
     assert.equal(supplement.getField("title"), "Supplement");
   });

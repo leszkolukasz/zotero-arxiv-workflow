@@ -158,7 +158,7 @@ export async function versions(
     for (const { v, date } of todo) {
       if (log.length) await Zotero.Promise.delay(3100);
       const key = id + "v" + v;
-      const plan = names(item.getField("title"), "arxiv", String(v))!;
+      const plan = names(item, "arxiv", String(v))!;
       const title = plan.title;
       const a = await importPDF({
         parentItemID: item.id,

@@ -7,31 +7,76 @@ import {
   venueOf,
 } from "@/modules/versions/names";
 import { reviews } from "@/modules/versions/review";
-import { createPDFAttachment } from "./helpers";
+import { getPref } from "@/utils/prefs";
+import { createPDFAttachment, setPluginPref } from "./helpers";
 
 describe("PDF naming", function () {
-  it("distinguishes arXiv versions from the publication and never invents a number", function () {
-    assert.deepEqual(names("Flow Matching", "arxiv", "v3"), {
-      title: "arXiv v3",
-      file: "Flow Matching (arXiv v3).pdf",
-    });
-    assert.equal(
-      names("Flow Matching", "published", "ICLR 2023")?.file,
-      "Flow Matching (Published - ICLR 2023).pdf",
-    );
-    assert.equal(
-      names("Flow Matching", "arxiv", "")?.file,
-      "Flow Matching (arXiv).pdf",
-    );
-    assert.isUndefined(names("Flow Matching", "arxiv", "0"));
-    assert.isUndefined(names("Flow Matching", "skip", ""));
-    const item = new Zotero.Item("conferencePaper");
-    item.setField("date", "2023");
-    item.setField(
+  it("distinguishes arXiv versions from the publication and never invents a number", async function () {
+    const parent = new Zotero.Item("conferencePaper");
+    parent.setField("title", "Flow Matching");
+    parent.setField("date", "2023");
+    parent.setField(
       "conferenceName",
       "International Conference on Learning Representations",
     );
-    assert.equal(venueOf(item), "ICLR 2023");
+    await parent.saveTx();
+    try {
+      assert.deepEqual(names(parent, "arxiv", "v3"), {
+        title: "arXiv v3",
+        file: "2023 - Flow Matching (arXiv v3).pdf",
+      });
+      assert.equal(
+        names(parent, "published", "ICLR 2023")?.file,
+        "2023 - Flow Matching (Published - ICLR 2023).pdf",
+      );
+      assert.equal(
+        names(parent, "arxiv", "")?.file,
+        "2023 - Flow Matching (arXiv).pdf",
+      );
+      assert.isUndefined(names(parent, "arxiv", "0"));
+      assert.isUndefined(names(parent, "skip", ""));
+      assert.equal(venueOf(parent), "ICLR 2023");
+    } finally {
+      await parent.eraseTx();
+    }
+  });
+
+  it("keeps the author-year-title convention and appends the source suffix", async function () {
+    const parent = new Zotero.Item("conferencePaper");
+    parent.setField(
+      "title",
+      "code2vec Learning Distributed Representations of Code",
+    );
+    parent.setField("date", "2018");
+    parent.setCreators([
+      { firstName: "Uri", lastName: "Alon", creatorType: "author" },
+      { firstName: "Meital", lastName: "Zilberstein", creatorType: "author" },
+      { firstName: "Omer", lastName: "Levy", creatorType: "author" },
+      { firstName: "Eran", lastName: "Yahav", creatorType: "author" },
+    ]);
+    await parent.saveTx();
+    try {
+      assert.deepEqual(names(parent, "arxiv", "v2"), {
+        title: "arXiv v2",
+        file: "Alon et al. - 2018 - code2vec Learning Distributed Representations of Code (arXiv v2).pdf",
+      });
+      assert.equal(
+        names(parent, "published", "ICLR 2018")?.file,
+        "Alon et al. - 2018 - code2vec Learning Distributed Representations of Code (Published - ICLR 2018).pdf",
+      );
+      const original = getPref("pdf.nameTemplate");
+      try {
+        setPluginPref("pdf.nameTemplate", '{{ title truncate="12" }}');
+        assert.equal(
+          names(parent, "arxiv", "2")?.file,
+          "code2vec Lea (arXiv v2).pdf",
+        );
+      } finally {
+        setPluginPref("pdf.nameTemplate", original);
+      }
+    } finally {
+      await parent.eraseTx();
+    }
   });
 
   it("keeps conflicting or missing evidence unselected", function () {
@@ -96,7 +141,7 @@ describe("PDF naming", function () {
         contentType: "application/pdf",
       });
       const id = a.id;
-      const plan = names("Example", "arxiv", "2")!;
+      const plan = names(parent, "arxiv", "2")!;
       await applyName(a, plan);
       assert.equal(a.attachmentFilename, "Example (arXiv v2).pdf");
       assert.equal(a.getField("title"), "arXiv v2");
@@ -119,7 +164,7 @@ describe("PDF naming", function () {
         path: "/tmp/fixture.pdf",
         url: "",
       });
-      const answer = dialog(parent.getField("title"), "ICLR 2023", [
+      const answer = dialog(parent, "ICLR 2023", [
         {
           a,
           old: { title: "PDF", file: "fixture.pdf" },

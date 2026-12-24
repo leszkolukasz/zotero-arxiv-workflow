@@ -29,6 +29,7 @@ declare namespace _ZoteroTypes {
       "update.concurrency": number;
       "update.alwaysShowButton": boolean;
       "pdf.mode": string;
+      "pdf.nameTemplate": string;
     };
   }
 }

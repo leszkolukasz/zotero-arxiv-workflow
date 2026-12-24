@@ -1,10 +1,46 @@
 import { config } from "../../../package.json";
 import { add, type Change } from "../../utils/comparison";
+import { getPref } from "../../utils/prefs";
 import { arxivRef } from "../../utils/versions";
 import { report } from "../../utils/report";
 import { reviews } from "./review";
 type Kind = "skip" | "arxiv" | "published";
 type Plan = { title: string; file: string };
+export const DEFAULT_NAME_TEMPLATE =
+  '{{ firstCreator suffix=" - " }}{{ year suffix=" - " }}{{ title truncate="100" }}';
+
+function fileNameBase(parent: Zotero.Item): string {
+  const fallback = parent.getField("title") || "Paper";
+  if (
+    !parent.libraryID ||
+    typeof Zotero.Attachments?.getFileBaseNameFromItem !== "function"
+  )
+    return fallback;
+  const template =
+    String(getPref("pdf.nameTemplate") || DEFAULT_NAME_TEMPLATE).trim() ||
+    DEFAULT_NAME_TEMPLATE;
+  const attachments = Zotero.Attachments as unknown as {
+    getFileBaseNameFromItem(
+      item: Zotero.Item,
+      options?: { formatString?: string } | string,
+    ): string;
+  };
+  try {
+    return (
+      attachments.getFileBaseNameFromItem(parent, {
+        formatString: template,
+      }) || fallback
+    );
+  } catch (e) {
+    try {
+      // Older Zotero builds accepted the template as the second string arg.
+      return attachments.getFileBaseNameFromItem(parent, template) || fallback;
+    } catch {
+      ztoolkit.log("Invalid PDF filename template:", String(e));
+      return fallback;
+    }
+  }
+}
 type Row = {
   a: Zotero.Item;
   old: Plan;
@@ -34,7 +70,7 @@ export function venueOf(parent: Zotero.Item) {
   return [venue, venue.includes(year) ? "" : year].filter(Boolean).join(" ");
 }
 export function names(
-  title: string,
+  parent: Zotero.Item,
   kind: Kind,
   detail: string,
 ): Plan | undefined {
@@ -67,9 +103,12 @@ export function names(
     return result.trim();
   };
   const tail = " (" + limit(Zotero.File.getValidFileName(suffix), 80) + ").pdf";
+  const base = Zotero.File.getValidFileName(fileNameBase(parent)) || "Paper";
   return {
     title: label,
-    file: limit(Zotero.File.getValidFileName(title) || "Paper", 160) + tail,
+    file:
+      limit(base, 250 - encodeURIComponent(tail).replace(/%../g, "x").length) +
+      tail,
   };
 }
 export function identify(
@@ -172,7 +211,7 @@ export async function nameDownload(
   const stamp = arxivRef(await readStamp(a));
   const v = stamp?.version || version;
   const plan = names(
-    parent.getField("title"),
+    parent,
     v ? "arxiv" : "published",
     v ? String(v) : venueOf(parent),
   );
@@ -202,7 +241,7 @@ export async function organize(parent: Zotero.Item) {
     rows.push({ a, old, missing, primary: !!best && best.id === id, ...found });
   }
   if (!rows.length) return report("Brak załączników PDF", title);
-  if (!(await dialog(title, venueOf(parent), rows))) return;
+  if (!(await dialog(parent, venueOf(parent), rows))) return;
   const changes: Change[] = [],
     errors: string[] = [];
   for (const { a, old, plan } of rows) {
@@ -232,10 +271,11 @@ export async function organize(parent: Zotero.Item) {
   );
 }
 export function dialog(
-  title: string,
+  parent: Zotero.Item,
   venue: string,
   rows: Row[],
 ): Promise<boolean> {
+  const title = parent.getField("title");
   const w = Zotero.getMainWindow()!.openDialog(
     "chrome://" + config.addonRef + "/content/names.xhtml",
     "_blank",
@@ -324,7 +364,7 @@ export function dialog(
           const after = add(card, "div", "", "proposed");
           const update = () => {
             drafts[kind] = input.value;
-            const plan = names(title, kind, input.value);
+            const plan = names(parent, kind, input.value);
             row.plan = undefined;
             input.setAttribute(
               "aria-invalid",
@@ -429,7 +469,7 @@ export async function renameMerged(
         (!arxiv || !ref || ref.id === arxiv.id) &&
         (!source?.version || found.detail === source.version)
       ) {
-        plan = names(parent.getField("title"), "arxiv", found.detail);
+        plan = names(parent, "arxiv", found.detail);
       } else if (!ref?.version && found.kind !== "arxiv") {
         if (
           source?.kind === "arxiv" ||
@@ -438,11 +478,7 @@ export async function renameMerged(
             ref?.id === arxiv.id &&
             found.kind !== "published")
         ) {
-          plan = names(
-            parent.getField("title"),
-            "arxiv",
-            source?.version || "",
-          );
+          plan = names(parent, "arxiv", source?.version || "");
         } else if (
           !ref &&
           (source?.kind === "published" ||
@@ -453,7 +489,7 @@ export async function renameMerged(
               url &&
               url === parent.getField("url")))
         ) {
-          plan = names(parent.getField("title"), "published", venueOf(parent));
+          plan = names(parent, "published", venueOf(parent));
         }
       }
       if (!plan) {

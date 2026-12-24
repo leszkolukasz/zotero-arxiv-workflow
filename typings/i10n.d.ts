@@ -30,6 +30,8 @@ export type FluentMessageId =
   | 'pref-merge-preferJournalPDF'
   | 'pref-merge-reservedKeys'
   | 'pref-merge-trashUnannotatedPDF'
+  | 'pref-pdf-nameTemplate'
+  | 'pref-pdf-nameTemplate-desc'
   | 'pref-source'
   | 'pref-source-arXiv'
   | 'pref-source-arXiv-alwaysCheck'

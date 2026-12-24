@@ -1,4 +1,4 @@
-# PDF Versions • 0.4.4-beta.11
+# PDF Versions • 0.4.4-beta.12
 
 This fork uses the upstream add-on ID and preferences. Installing its XPI replaces the upstream build. Keep the upstream installer if you want to switch back. This build omits the upstream update feed. Build locally with Node 22, `npm ci` and `npm run build`. Install `build/zotero-arxiv-workflow.xpi` via Tools → Plugins → Install Plugin From File.
 
@@ -12,26 +12,27 @@ Select one editable conference paper, journal article or preprint, including an 
 - **Show arXiv version history** lists the submission dates. Enter `1,3` or `all` to add missing revisions. A check mark means an identified version is on disk. Unidentified PDFs can result in duplicates. This checks versions, not file hashes.
 - New attachments carry a tag such as `arXiv:1706.03762v7`, a versioned title, and a filename ending in `(arXiv v7).pdf`. The two commands leave existing files intact. Zotero or a separate file manager can subsequently rename them.
 - **Default PDF preference** applies to existing items and new downloads. **Latest arXiv version** selects the highest recognized revision. **Published version** favors a labeled publication. **Zotero default** keeps native ordering. Right-click a PDF → **arXiv Workflow → Prefer this PDF** for a local exception that survives new downloads. Use **Reset to automatic selection** on any sibling PDF to clear it. Previous manual choices based on date and URL edits must be set again.
+- **PDF filenames** use Zotero's template syntax. The default matches Zotero's default rename template (`firstCreator - year - title`), and the plugin appends `(arXiv vN)` / `(Published - venue year)` automatically. Change the template in **Settings → arXiv Workflow → PDF filename template**. The short attachment title in Zotero remains `arXiv vN` or `Published · venue year`.
 
 ## Which command changes names?
 
-| Command                                            | Existing PDFs                                                    | New downloads                           |
-| -------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------- |
-| Organize PDF names…                                | Preview and rename selected files under one parent               | None                                    |
-| Add latest arXiv PDF… / Show arXiv version history | No                                                               | Named with arXiv version                |
-| Download publisher PDF                             | No                                                               | Names the new stored PDF                |
-| Find and merge published version / Merge arXiv     | Renames recognized stored PDFs using the final publication title | Names recognizable new stored downloads |
-| Refresh publication metadata / Prefer this PDF     | No naming pass                                                   | None                                    |
+| Command                                            | Existing PDFs                                                                    | New downloads                           |
+| -------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------- |
+| Organize PDF names…                                | Preview and rename selected files under one parent                               | None                                    |
+| Add latest arXiv PDF… / Show arXiv version history | No                                                                               | Named with arXiv version                |
+| Download publisher PDF                             | No                                                                               | Names the new stored PDF                |
+| Find and merge published version / Merge arXiv     | Renames recognized stored PDFs using the final publication metadata and template | Names recognizable new stored downloads |
+| Refresh publication metadata / Prefer this PDF     | No naming pass                                                                   | None                                    |
 
 After merging, check the change report for renamed and skipped files. Linked files, conflicting versions and unrecognized PDFs require manual review. A confirmed arXiv PDF without an identifiable number gets the suffix `(arXiv)` rather than an assumed latest version.
 
 Right-click the parent or one of its PDF attachments and choose **arXiv Workflow → Organize PDF names…**. Use the three buttons **Bez zmian**, **arXiv** and **Published** to choose a source for each PDF. The active button is blue. Switching back restores the version or venue you typed. The star identifies the current default attachment. Changing source labels can affect automatic selection. Use **Otwórz PDF** to verify the source. Conflicts and unidentified files start as **Bez zmian**. A versionless arXiv URL alone cannot establish the version. Enter a known number or leave the number blank for an unknown revision. **Zmień nazwy** changes the attachment title and filename, including linked files on disk. A filename collision is reported instead of overwriting another file. This command does not download, merge, delete, pin a PDF or edit citation fields.
 
-| Attachment title        | Filename                          |
-| ----------------------- | --------------------------------- |
-| arXiv v2                | Paper (arXiv v2).pdf              |
-| arXiv · wersja nieznana | Paper (arXiv).pdf                 |
-| Published · ICLR 2023   | Paper (Published - ICLR 2023).pdf |
+| Attachment title        | Filename                                               |
+| ----------------------- | ------------------------------------------------------ |
+| arXiv v2                | Alon et al. - 2018 - Paper (arXiv v2).pdf              |
+| arXiv · wersja nieznana | Alon et al. - 2018 - Paper (arXiv).pdf                 |
+| Published · ICLR 2023   | Alon et al. - 2018 - Paper (Published - ICLR 2023).pdf |
 
 ## Refresh and review
 
