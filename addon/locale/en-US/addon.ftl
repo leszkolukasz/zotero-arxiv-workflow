@@ -1,5 +1,7 @@
 menuitem-merge =
   .label = Merge arXiv
+menuitem-reset-pdf =
+  .label = Reset to automatic selection
 menuitem-prefer =
   .label = Prefer this PDF
 menuitem-update =

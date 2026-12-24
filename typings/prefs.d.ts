@@ -22,14 +22,13 @@ declare namespace _ZoteroTypes {
       "updateSource.crossref.email": string;
       "updateSource.arXiv": boolean;
       "updateSource.arXiv.alwaysCheck": boolean;
-      "mergePreferJournalPDF": boolean;
       "merge.reservedKeys": string;
       "merge.arXivExtra": boolean;
       "merge.arXivURL": boolean;
       "merge.trashUnannotatedPDF": boolean;
       "update.concurrency": number;
       "update.alwaysShowButton": boolean;
-      "versions.prefer": boolean;
+      "pdf.mode": string;
     };
   }
 }

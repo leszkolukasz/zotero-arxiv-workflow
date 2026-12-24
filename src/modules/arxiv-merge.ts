@@ -281,37 +281,6 @@ export class arXivMerge {
         }
       }
     }
-    // Set prefered PDF
-    if (getPref("mergePreferJournalPDF")) {
-      let oldestPDFDate = new Date();
-      for (const attachmentID of preprintItem.getAttachments()) {
-        const attachment = await Zotero.Items.getAsync(attachmentID);
-        if (!attachment) continue;
-        const attachmentDate = new Date(attachment.dateAdded);
-        if (attachmentDate.getTime() < oldestPDFDate.getTime()) {
-          oldestPDFDate = attachmentDate;
-        }
-      }
-      const publishedPDFs: Zotero.Item[] = [];
-      for (const attachmentID of publishedItem.getAttachments()) {
-        const attachment = await Zotero.Items.getAsync(attachmentID);
-        if (attachment && attachment.isPDFAttachment()) {
-          publishedPDFs.push(attachment);
-        }
-      }
-      publishedPDFs.sort(
-        (a, b) =>
-          new Date(a.dateAdded).getTime() - new Date(b.dateAdded).getTime() ||
-          a.id - b.id,
-      );
-      for (let i = 0; i < publishedPDFs.length; i++) {
-        // Zotero SQLite stores dateAdded with 1-second resolution, so step by 1000ms.
-        publishedPDFs[i].dateAdded = new Date(
-          oldestPDFDate.getTime() - (publishedPDFs.length - i) * 1000,
-        ).toISOString();
-        await publishedPDFs[i].saveTx();
-      }
-    }
     await Zotero.Items.merge(preprintItem, [publishedItem]);
     preprintItem.clearBestAttachmentState();
     const pdf = await renameMerged(

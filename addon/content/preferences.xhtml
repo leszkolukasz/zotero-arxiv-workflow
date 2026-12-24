@@ -6,16 +6,17 @@
   onload="Zotero.__addonInstance__?.hooks.onPrefsLoad(window)"
 >
   <groupbox>
-    <checkbox
-      preference="extensions.zotero.__addonRef__.versions.prefer"
-      label="Prefer newly downloaded latest arXiv PDF (changes attachment URL and Date Added)"
-    />
     <label><html:h2 data-l10n-id="pref-behavior"></html:h2></label>
-    <checkbox
-      id="zotero-prefpane-__addonRef__-mergePreferJournalPDF"
-      preference="extensions.zotero.__addonRef__.mergePreferJournalPDF"
-      data-l10n-id="pref-merge-preferJournalPDF"
-    />
+    <label value="Default PDF preference" />
+    <radiogroup preference="extensions.zotero.__addonRef__.pdf.mode">
+      <radio value="arxiv" label="Latest arXiv version" />
+      <radio value="published" label="Published version" />
+      <radio value="zotero" label="Zotero default" />
+    </radiogroup>
+    <description
+      >“Prefer this PDF” overrides this setting for one item. Right-click a PDF
+      and choose “Reset to automatic selection” to undo it.</description
+    >
     <checkbox
       id="zotero-prefpane-__addonRef__-downloadJournalPDF"
       preference="extensions.zotero.__addonRef__.downloadJournalPDF"

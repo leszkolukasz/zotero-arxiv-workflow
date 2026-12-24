@@ -54,7 +54,7 @@ describe("update-manager", function () {
   afterEach(async function () {
     setPluginPref("downloadJournalPDF", true);
     setPluginPref("merge.trashUnannotatedPDF", false);
-    setPluginPref("mergePreferJournalPDF", true);
+    setPluginPref("pdf.mode", "arxiv");
     resetUpdateSourcePrefs();
     // Never leave a dialog window/table pointing at our swapped manager.
     UpdateDialog.window = undefined;
@@ -171,7 +171,7 @@ describe("update-manager", function () {
 
     it("downloads journal PDF and latest arXiv PDF in preference order when alwaysCheck is on", async function () {
       setPluginPref("downloadJournalPDF", true);
-      setPluginPref("mergePreferJournalPDF", true);
+      setPluginPref("pdf.mode", "arxiv");
       setPluginPref("updateSource.arXiv.alwaysCheck", true);
       const item = await createPreprintItem();
       const { fetcher, calls } = createFetcher({
@@ -234,10 +234,9 @@ describe("update-manager", function () {
       );
       assert.isDefined(journalAtt);
       assert.isDefined(arxivAtt);
-      assert.isBelow(
-        new Date(journalAtt!.dateAdded).getTime(),
-        new Date(arxivAtt!.dateAdded).getTime(),
-      );
+      assert.equal(await merged.getBestAttachment(), arxivAtt);
+      setPluginPref("pdf.mode", "published");
+      assert.equal(await merged.getBestAttachment(), journalAtt);
     });
 
     it("passes canonical options to Zotero.Attachments.importFromURL by default", async function () {

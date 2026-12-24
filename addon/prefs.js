@@ -13,7 +13,7 @@ pref("__prefsPrefix__.updateSource.crossref", true);
 pref("__prefsPrefix__.updateSource.crossref.email", "");
 pref("__prefsPrefix__.updateSource.arXiv", true);
 pref("__prefsPrefix__.updateSource.arXiv.alwaysCheck", false);
-pref("__prefsPrefix__.mergePreferJournalPDF", true);
+
 pref(
   "__prefsPrefix__.merge.reservedKeys",
   "collections,dateAdded,dateModified,key,tags,relations",
@@ -23,4 +23,4 @@ pref("__prefsPrefix__.merge.arXivURL", false);
 pref("__prefsPrefix__.merge.trashUnannotatedPDF", false);
 pref("__prefsPrefix__.update.concurrency", 2);
 pref("__prefsPrefix__.update.alwaysShowButton", false);
-pref("__prefsPrefix__.versions.prefer", false);
+pref("__prefsPrefix__.pdf.mode", "arxiv");

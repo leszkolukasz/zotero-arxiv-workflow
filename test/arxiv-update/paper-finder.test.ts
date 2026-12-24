@@ -584,7 +584,7 @@ describe("paper-finder", function () {
       assert.deepEqual(calls, [
         {
           type: "json",
-          url: "https://api.openalex.org/works/https://doi.org/10.1101/2023.01.06.522937?select=doi,type",
+          url: "https://api.openalex.org/works/https://doi.org/10.1101/2023.01.06.522937?select=doi,type,title,publication_year,publication_date,authorships,primary_location,biblio",
         },
       ]);
     });
@@ -606,7 +606,7 @@ describe("paper-finder", function () {
       assert.deepEqual(modernCalls, [
         {
           type: "json",
-          url: "https://api.openalex.org/works/https://doi.org/10.48550/arXiv.1810.04805?select=doi,type",
+          url: "https://api.openalex.org/works/https://doi.org/10.48550/arXiv.1810.04805?select=doi,type,title,publication_year,publication_date,authorships,primary_location,biblio",
         },
       ]);
 
@@ -625,12 +625,12 @@ describe("paper-finder", function () {
       assert.deepEqual(oldCalls, [
         {
           type: "json",
-          url: "https://api.openalex.org/works/https://doi.org/10.48550/arXiv.hep-th/9711200?select=doi,type",
+          url: "https://api.openalex.org/works/https://doi.org/10.48550/arXiv.hep-th/9711200?select=doi,type,title,publication_year,publication_date,authorships,primary_location,biblio",
         },
       ]);
     });
 
-    it("uses the item DOI for chemRxiv and PsyArXiv, and skips when missing", async function () {
+    it("uses the item DOI and falls back to title search when missing", async function () {
       const chemrxiv = await createPreprintItem(
         "https://chemrxiv.org/engage/chemrxiv/article-details/9f8e7d6c5b4a3",
         { doi: "10.26434/chemrxiv-2023-abc" },
@@ -647,7 +647,7 @@ describe("paper-finder", function () {
       assert.deepEqual(calls, [
         {
           type: "json",
-          url: "https://api.openalex.org/works/https://doi.org/10.26434/chemrxiv-2023-abc?select=doi,type",
+          url: "https://api.openalex.org/works/https://doi.org/10.26434/chemrxiv-2023-abc?select=doi,type,title,publication_year,publication_date,authorships,primary_location,biblio",
         },
       ]);
 
@@ -659,7 +659,8 @@ describe("paper-finder", function () {
         await new PaperFinder(psyarxivNoDOI, emptyFetcher).openAlex(),
         [],
       );
-      assert.lengthOf(emptyCalls, 0);
+      assert.lengthOf(emptyCalls, 1);
+      assert.include(emptyCalls[0].url, "title.search:");
     });
 
     it("ignores non-published work types like preprint, dataset, and erratum", async function () {
@@ -758,7 +759,7 @@ describe("paper-finder", function () {
       assert.deepEqual(calls, [
         {
           type: "json",
-          url: "https://api.semanticscholar.org/graph/v1/paper/ARXIV:1234.5678?fields=externalIds",
+          url: "https://api.semanticscholar.org/graph/v1/paper/ARXIV:1234.5678?fields=title,authors,year,venue,journal,publicationVenue,publicationTypes,externalIds,publicationDate,url",
         },
       ]);
     });
@@ -1299,10 +1300,11 @@ describe("paper-finder", function () {
         doi: "10.1000/published",
         title: "Published PDF",
       });
-      assert.lengthOf(calls, 3);
+      assert.lengthOf(calls, 4);
       assert.equal(calls[0].type, "text");
       assert.match(calls[1].url, /api\.openalex\.org/);
-      assert.match(calls[2].url, /semanticscholar/);
+      assert.match(calls[2].url, /api\.openalex\.org/);
+      assert.match(calls[3].url, /semanticscholar/);
     });
 
     it("respects disabled sources via prefs", async function () {
@@ -1365,7 +1367,7 @@ describe("paper-finder", function () {
       assert.isUndefined(await new PaperFinder(item, fetcher).findPublished());
       assert.deepEqual(
         calls.map((c) => c.type),
-        ["text", "json", "json", "json", "json", "json"],
+        ["text", "json", "json", "json", "json", "json", "json"],
       );
     });
 

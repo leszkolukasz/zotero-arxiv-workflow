@@ -4,11 +4,13 @@
 
 All item actions are grouped under **arXiv Workflow** in the right-click menu.
 
-- **Find and merge published version** searches for a published record and can replace preprint metadata. It automatically names recognized stored PDFs after merging using the published title, including the original arXiv attachment. The report lists changes and skipped files.
+- **Default PDF preference** now opens the highest recognized arXiv revision by default. Choose Published or Zotero ordering in Settings. **Prefer this PDF** pins an exception until you select **Reset to automatic selection**.
+
+- **Find and merge published version** uses the same publication-search engine as **Refresh publication metadata…**, including the same source on/off settings, cross-source verification and OpenAlex/Crossref/DBLP/PubMed/Semantic Scholar fallbacks. It imports the verified record, merges it into the preprint and automatically names recognized stored PDFs after merging using the published title, including the original arXiv attachment. The report lists changes and skipped files.
 - **Add latest arXiv PDF…** adds the latest revision to a preprint, conference paper or journal article, even after a merge. It keeps existing PDFs and names new files `Title (arXiv v7).pdf`.
 - **Show arXiv version history** lists submission dates and recognized local copies. Download selected revisions or all missing versions.
 - **Organize PDF names…** previews every PDF under the selected item. Check the source, edit the arXiv version or publication venue, and apply both attachment titles and filenames. Unidentified files start as “Bez zmian”.
-- **Refresh publication metadata** checks supported proceedings pages, OpenAlex and Crossref. It filters results by title, first author and year when available. Compare candidates by author, venue, year and DOI, then choose which fields to save.
+- **Refresh publication metadata…** can convert a preprint in place to a conference paper or journal article. It also fills in published records. It uses the same shared engine as **Find and merge**: related/preprint DOIs, proceedings pages, OpenAlex, Semantic Scholar, DBLP, PubMed and Crossref, respecting the source toggles in Settings. Review the proposed type and field changes before saving. The item key, authors and PDF attachments stay in place. The arXiv identifier is retained in Extra.
 - **Change reports** show old and new field values after a metadata refresh or merge.
 
 The release links below point to the original plugin. Installing this fork replaces the original plugin.
@@ -78,13 +80,13 @@ Date added (A)                              Date added (B)
 URL (A)                                     URL (B)
 ...                                         ...
 --------------------               \        --------------------
-PDF attachment a*         ----------\       PDF attachment a*
+PDF attachment a*         ----------\       PDF attachment a
 ...                       ----------/       PDF attachment b
 ====================               /        Web Link attachment
 ItemID B (published)                        ...
 --------------------                        ====================
 Metadata B
-Date added (B)                              * means prefered PDF
+Date added (B)                              * marks the default before merge
 URL (B)
 ...
 --------------------
@@ -139,34 +141,11 @@ If `suppressWarn` is `true`, no confirmation dialog will popup if the title of t
 
 ### 🗃️ Prefer to open a specific PDF
 
-Maybe you have merged some items manually before. Or maybe you just want to change the default PDF to open.
-Either case, you will find the "Prefer PDF" feature useful.
-To use this feature, select (and only select) the PDF you want to open by default, right click, and select "Prefer this PDF".
+In **Settings → arXiv Workflow → Default PDF preference**, choose **Latest arXiv version** (default), **Published version** or **Zotero default**. Automatic modes recognize versioned attachment titles, filenames, tags and URLs. The highest confirmed version wins, even when it was added earlier. Published PDFs need a Published label. When the requested type is unavailable, the plugin keeps Zotero's order among non-supplement PDFs. Zotero default preserves native ordering.
 
-<details>
-<summary>
-Under the hood, this plugin does something "dirty".
-</summary>
+Right-click a PDF → **arXiv Workflow → Prefer this PDF** to override the global setting for its parent. The choice stays in this Zotero profile across downloads and restarts. Right-click any PDF under that item → **Reset to automatic selection** to clear it. A missing or trashed attachment record stops taking precedence. Opening a specific attachment directly still opens that attachment.
 
-That is because Zotero does not have the functionality of setting the default PDF to open.
-It determines the PDF to open by checking and sorting by:
-
-- The attachment is a PDF
-- The URL field of the PDF matches the URL of the parent item
-- `dateAdded` of the PDF
-
-Or in SQL:
-
-```sql
-ORDER BY contentType='application/pdf' DESC, url=? DESC, dateAdded ASC
-```
-
-Therefore, to make Zotero perfer a specific PDF, this plugin
-
-1. sets URL field of the PDF attachment the same as that of parent item
-2. sets the `dateAdded` field to be the oldest among all PDFs of parent item
-
-</details>
+The plugin reorders Zotero's attachment candidates while enabled. It leaves attachment URLs and dates intact. Older releases modified those fields, so past manual choices cannot be recovered reliably. Reapply any exceptions once after upgrading.
 
 <details>
 <summary>JavaScript API</summary>
@@ -177,7 +156,7 @@ async Zotero.arXivWorkflow.api.preferPDF(
 )
 ```
 
-This function assumes that the argument is a PDF attachment. Currently, no checks will be performed to ensure this. The function caller is responsible to perform the checks.
+Pass a child PDF attachment. To clear its parent’s override, use `Zotero.arXivWorkflow.api.resetPDF(selectedAttachment)`.
 
 </details>
 

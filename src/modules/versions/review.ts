@@ -102,6 +102,19 @@ export function review(
           const boxes = c.changes.length
             ? comparison(rows, c.changes, true)
             : [];
+          if (c.changes.some(([k]) => k === "itemType")) {
+            add(
+              hint,
+              "span",
+              "Zmiana typu wpisu i zachowanie danych preprintu w polu Extra są wymagane. Autorzy i załączniki pozostaną bez zmian.",
+            );
+            boxes.forEach((box, i) => {
+              const [key, old] = c.changes[i];
+              box.disabled =
+                ["itemType", "extra"].includes(key) ||
+                (key === "DOI" && /10\.48550\//i.test(old));
+            });
+          }
           const update = () => {
             const n = boxes.filter((b) => b.checked).length;
             save.disabled = !n;

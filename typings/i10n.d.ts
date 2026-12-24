@@ -11,6 +11,7 @@ export type FluentMessageId =
   | 'menuitem-organize'
   | 'menuitem-prefer'
   | 'menuitem-refresh'
+  | 'menuitem-reset-pdf'
   | 'menuitem-update'
   | 'menuitem-update-pdf'
   | 'merge-confirm-message'

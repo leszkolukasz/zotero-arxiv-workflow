@@ -59,6 +59,8 @@ export function titleSimilarity(base: string, candidate: string): number {
 function authorTokens(name: string | undefined): string[] {
   if (!name) return [];
   return name
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/\d+/g, " ") // DBLP author disambiguation suffix, e.g. "0001"
     .replace(/[^\p{L}]+/gu, " ")

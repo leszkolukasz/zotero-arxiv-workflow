@@ -19,6 +19,9 @@ export const CANDIDATE_SOURCE_KEYS = {
   DBLP: "dblp",
   PubMed: "pubMed",
   Crossref: "crossref",
+  OpenAlex: "openAlex",
+  "Semantic Scholar": "semanticScholar",
+  "Related DOI": "relatedDOI",
 } as const satisfies Record<string, SourceKey>;
 export type CandidateSource = keyof typeof CANDIDATE_SOURCE_KEYS;
 

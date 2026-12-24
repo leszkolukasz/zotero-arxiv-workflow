@@ -34,6 +34,7 @@ class Addon {
     merge: arXivMerge.merge,
     arXivUpdate: arXivUpdate.update,
     preferPDF: PreferPDF.prefer,
+    resetPDF: PreferPDF.reset,
     updatePDF: UpdatePDF.update,
   };
 

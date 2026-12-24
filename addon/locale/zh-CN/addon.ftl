@@ -1,5 +1,7 @@
 menuitem-merge =
   .label = 合并 arXiv
+menuitem-reset-pdf =
+  .label = 恢复自动选择
 menuitem-prefer =
   .label =优先打开此 PDF
 menuitem-update =

@@ -1,7 +1,13 @@
 import { assert } from "chai";
 import type Addon from "@/addon";
 import { PreferPDF } from "@/modules/prefer-pdf";
-import { clearLibrary, createPDFAttachment, getPlugin } from "./helpers";
+import {
+  setPluginPref,
+  clearPluginPref,
+  clearLibrary,
+  createPDFAttachment,
+  getPlugin,
+} from "./helpers";
 
 describe("prefer PDF", function () {
   let plugin: Addon;
@@ -14,6 +20,7 @@ describe("prefer PDF", function () {
   });
 
   afterEach(async function () {
+    clearPluginPref("pdf.mode");
     await clearLibrary();
   });
 
@@ -42,58 +49,43 @@ describe("prefer PDF", function () {
     selectedPDF.dateAdded = new Date("2024-01-02T00:00:00.000Z").toISOString();
     await selectedPDF.saveTx();
 
+    const before = selectedPDF.toJSON();
+    setPluginPref("pdf.mode", "zotero");
+    assert.equal(await parentItem.getBestAttachment(), olderPDF);
     await plugin.api.preferPDF(selectedPDF);
-
-    const updatedSelectedPDF = await Zotero.Items.getAsync(selectedPDF.id);
-    assert.equal(
-      updatedSelectedPDF.getField("url"),
-      parentItem.getField("url"),
-      "Selected PDF should reuse the parent URL",
-    );
-    assert.isBelow(
-      new Date(updatedSelectedPDF.dateAdded).getTime(),
-      new Date(olderPDF.dateAdded).getTime(),
-      "Selected PDF should become older than the previous preferred PDF",
-    );
+    assert.equal(await parentItem.getBestAttachment(), selectedPDF);
+    assert.deepEqual(selectedPDF.toJSON(), before);
+    plugin.api.resetPDF(selectedPDF);
+    assert.equal(await parentItem.getBestAttachment(), olderPDF);
   });
 
-  it("should ignore non-PDF attachments when finding the oldest", async function () {
-    const parentItem = new Zotero.Item("journalArticle");
-    parentItem.setField("title", "Mixed attachments test");
-    parentItem.setField("url", "https://example.com/article");
-    await parentItem.saveTx();
-
-    // Create a non-PDF attachment with a very old date
-    const link = new Zotero.Item("attachment");
-    link.libraryID = parentItem.libraryID;
-    link.parentItemID = parentItem.id;
-    link.attachmentLinkMode = Zotero.Attachments.LINK_MODE_LINKED_URL;
-    link.attachmentContentType = "text/html";
-    link.setField("title", "Webpage");
-    link.setField("url", "https://example.com/page");
-    await link.saveTx();
-    link.dateAdded = new Date("2020-01-01T00:00:00.000Z").toISOString();
-    await link.saveTx();
-
-    const pdf = await createPDFAttachment(parentItem, {
-      path: "/tmp/test.pdf",
-      title: "Test PDF",
-      url: "https://example.com/test.pdf",
-    });
-
-    await plugin.api.preferPDF(pdf);
-
-    const updatedPDF = await Zotero.Items.getAsync(pdf.id);
-    assert.equal(
-      updatedPDF.getField("url"),
-      parentItem.getField("url"),
-      "PDF should inherit parent URL even with older non-PDF sibling",
-    );
-    assert.isAbove(
-      new Date(updatedPDF.dateAdded).getTime(),
-      new Date(link.dateAdded).getTime(),
-      "Non-PDF attachments should be ignored when computing oldest date",
-    );
+  it("uses numeric versions and respects pins across downloads, reset and trash", async function () {
+    const parent = new Zotero.Item("conferencePaper");
+    await parent.saveTx();
+    const add = (name: string) =>
+      createPDFAttachment(parent, {
+        path: "/tmp/" + name + ".pdf",
+        title: name,
+        url: "https://example.com/" + encodeURIComponent(name),
+      });
+    const supplement = await add("Supplement - ICLR");
+    const pub = await add("Paper (Published - ICLR 2023)");
+    await add("arXiv v2");
+    const latest = await add("Paper (arXiv v10)");
+    setPluginPref("pdf.mode", "arxiv");
+    assert.equal(await parent.getBestAttachment(), latest);
+    setPluginPref("pdf.mode", "published");
+    assert.equal(await parent.getBestAttachment(), pub);
+    setPluginPref("pdf.mode", "arxiv");
+    await plugin.api.preferPDF(pub);
+    const next = await add("arXiv v11");
+    assert.equal(await parent.getBestAttachment(), pub);
+    plugin.api.resetPDF(pub);
+    assert.equal(await parent.getBestAttachment(), next);
+    await plugin.api.preferPDF(pub);
+    await Zotero.Items.trashTx(pub.id);
+    assert.equal(await parent.getBestAttachment(), next);
+    assert.include(await parent.getBestAttachments(), supplement);
   });
 
   it("should reject standalone PDFs in canPrefer and no-op in prefer", async function () {

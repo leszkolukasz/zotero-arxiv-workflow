@@ -24,7 +24,7 @@ describe("merge", function () {
     setPluginPref("merge.arXivURL", false);
     setPluginPref("merge.arXivExtra", false);
     setPluginPref("merge.trashUnannotatedPDF", false);
-    setPluginPref("mergePreferJournalPDF", true);
+    setPluginPref("pdf.mode", "arxiv");
     clearPluginPref("merge.reservedKeys");
     await clearLibrary();
   });
@@ -381,8 +381,8 @@ describe("merge", function () {
     assert.include(tags, "preprint-tag");
   });
 
-  it("should preserve ordering across multiple published PDFs when mergePreferJournalPDF is enabled", async function () {
-    setPluginPref("mergePreferJournalPDF", true);
+  it("should preserve ordering across multiple published PDFs in automatic mode", async function () {
+    setPluginPref("pdf.mode", "arxiv");
     const { preprintItem, publishedItem } = await createMergeItems();
     const baseTime = new Date("2024-06-01T00:00:00.000Z").getTime();
 
@@ -415,11 +415,11 @@ describe("merge", function () {
     const mergedItem = await Zotero.Items.getAsync(preprintItem.id);
     const dates = getPDFDatesByTitle(mergedItem);
     assert.isBelow(dates["Published PDF"], dates["arXiv v2 PDF"]);
-    assert.isBelow(dates["arXiv v2 PDF"], dates["Preprint PDF"]);
+    assert.isBelow(dates["Preprint PDF"], dates["Published PDF"]);
   });
 
-  it("should prefer journal PDF when mergePreferJournalPDF is enabled", async function () {
-    setPluginPref("mergePreferJournalPDF", true);
+  it("should preserve dates in automatic mode", async function () {
+    setPluginPref("pdf.mode", "arxiv");
     const { preprintItem, publishedItem } = await createMergeItems();
     await attachDatedPDFs(preprintItem, publishedItem);
 
@@ -432,10 +432,10 @@ describe("merge", function () {
       2,
       "Both PDFs should be present",
     );
-    assert.isBelow(
+    assert.isAbove(
       dates["Journal PDF"],
       dates["Preprint PDF"],
-      "Journal PDF should have an earlier dateAdded than Preprint PDF",
+      "Journal PDF should have a later dateAdded than Preprint PDF",
     );
   });
 
@@ -454,8 +454,8 @@ describe("merge", function () {
     assert.equal(links[0].getField("title"), "arXiv:1234.5678");
   });
 
-  it("should complete cleanly and keep preprint PDF earliest when mergePreferJournalPDF is disabled", async function () {
-    setPluginPref("mergePreferJournalPDF", false);
+  it("should complete cleanly and keep preprint PDF earliest in Zotero mode", async function () {
+    setPluginPref("pdf.mode", "zotero");
     const { preprintItem, publishedItem } = await createMergeItems();
     await attachDatedPDFs(preprintItem, publishedItem);
 

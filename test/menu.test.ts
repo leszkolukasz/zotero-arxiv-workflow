@@ -3,7 +3,7 @@ import { assert } from "chai";
 describe("workflow menu", function () {
   for (const [type, expected] of [
     ["conferencePaper", ["latest", "history", "refresh"]],
-    ["preprint", ["latest", "history", "update"]],
+    ["preprint", ["latest", "history", "refresh", "update"]],
   ] as const) {
     it(
       "groups actions for " + type + " under a single submenu",

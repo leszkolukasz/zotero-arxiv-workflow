@@ -12,6 +12,7 @@ import { UpdatePDF } from "./modules/update-pdf";
 import { getPref, registerPrefObserver } from "./utils/prefs";
 import { isWindowAlive } from "./utils/window";
 
+let uninstallPDF: (() => void) | undefined;
 async function onStartup() {
   await Promise.all([
     Zotero.initializationPromise,
@@ -25,7 +26,10 @@ async function onStartup() {
   await Preferences.registerPreferences();
 
   if (getPref("features.arXivMerge")) menus.push(arXivMerge.menuItem());
-  if (getPref("features.preferPDF")) menus.push(PreferPDF.menuItem());
+  if (getPref("features.preferPDF")) {
+    uninstallPDF = PreferPDF.install();
+    menus.push(PreferPDF.menuItem(), PreferPDF.menuItem(true));
+  }
   if (getPref("features.updatePDF")) menus.push(UpdatePDF.menuItem());
   if (getPref("features.arXivUpdate")) {
     menus.push(arXivUpdate.menuItem());
@@ -81,6 +85,7 @@ async function onMainWindowLoad(win: _ZoteroTypes.MainWindow): Promise<void> {
 async function onMainWindowUnload(_win: Window): Promise<void> {}
 
 function onShutdown(): void {
+  uninstallPDF?.();
   closeReport();
   for (const w of reviews) w.close();
   if (isWindowAlive(UpdateDialog.window)) {

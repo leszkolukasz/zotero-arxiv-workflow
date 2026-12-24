@@ -1,6 +1,11 @@
 import { organize, names, readStamp, applyName } from "./names";
-import { lookup } from "./lookup";
 import { review, type Candidate } from "./review";
+import {
+  fetcherFromText,
+  findPublications,
+  queryFromItem,
+} from "../publication-lookup";
+import { defaultFetcher, type Fetcher } from "../arxiv-update/fetcher";
 import { config } from "../../../package.json";
 import {
   arxivRef,
@@ -9,7 +14,7 @@ import {
   diff,
 } from "../../utils/versions";
 import { PreferPDF } from "../prefer-pdf";
-import { getPref } from "../../utils/prefs";
+
 import { report } from "../../utils/report";
 
 const win = () => Zotero.getMainWindow()!;
@@ -169,8 +174,6 @@ export async function versions(
       a.addTag("arXiv:" + key);
       await a.saveTx();
       await applyName(a, plan);
-      if (v === rows[0].v && getPref("versions.prefer"))
-        await PreferPDF.prefer(a);
     }
   } catch (e) {
     log.push(String(e));
@@ -180,28 +183,22 @@ export async function versions(
 
 export async function refresh(
   item: Zotero.Item,
-  fetchText = request,
+  fetch: Fetcher | ((url: string) => Promise<string>) = defaultFetcher,
   choose = review,
   show = report,
 ) {
   const before = { ...item.toJSON() };
-  const conference = item.itemType === "conferencePaper";
-  const url = item.getField("url");
-  const { works, failures } = await lookup(
-    {
-      title: item.getField("title"),
-      surname:
-        item
-          .getCreators()
-          .find((a) => a.creatorTypeID === Zotero.CreatorTypes.getID("author"))
-          ?.lastName || "",
-      url,
-      doi: item.getField("DOI"),
-      year: Number(item.getField("year")),
-      conference,
-    },
-    fetchText,
+  const query = queryFromItem(item);
+  const preprint = query.kind === "preprint";
+  const url = query.url;
+  const fetcher: Fetcher =
+    typeof fetch === "function" ? (fetcherFromText(fetch) as Fetcher) : fetch;
+  const { candidates: found, failures } = await findPublications(
+    query,
+    fetcher,
+    { enrich: true },
   );
+  const works = found.map((candidate) => candidate.publication);
   if (!works.length)
     return show(
       "Nie znaleziono pasującej publikacji",
@@ -211,7 +208,10 @@ export async function refresh(
           ? "\nNiedostępne źródła • " + [...new Set(failures)].join(", ")
           : ""),
     );
-  const candidates: Candidate[] = works.map((w): Candidate => {
+  const reviewCandidates: Candidate[] = works.map((w): Candidate => {
+    const conference = w.kind === "conferencePaper";
+    const target = Zotero.ItemTypes.getID(w.kind);
+    if (!target) throw Error("Nieobsługiwany typ publikacji.");
     const fields: Record<string, string | undefined> = {
       title: w.title,
       DOI: w.doi,
@@ -224,6 +224,26 @@ export async function refresh(
       date: w.date,
       url: !url || arxivRef(url) ? w.url : undefined,
     };
+    if (preprint) {
+      const extra = item.getField("extra");
+      const lines = extra ? extra.split("\n") : [];
+      const preserve = (line: string) => {
+        if (!lines.includes(line)) lines.push(line);
+      };
+      const id = [item.getField("archiveID"), url, item.getField("DOI")]
+        .map(arxivRef)
+        .find(Boolean);
+      if (id) preserve("arXiv:" + id.id + (id.version ? "v" + id.version : ""));
+      for (const n of item.getFieldsNotInType(target, true) || []) {
+        const field = Zotero.ItemFields.getName(n);
+        const value = item.getField(field);
+        if (field === "archiveID" && arxivRef(value)) continue;
+        if (field === "repository" && id && /^arxiv(\.org)?$/i.test(value))
+          continue;
+        if (value) preserve("Preprint " + field + ": " + value);
+      }
+      fields.extra = lines.join("\n");
+    }
     const changes = Object.entries(fields)
       .filter((entry): entry is [string, string] => !!entry[1])
       .filter(
@@ -231,11 +251,21 @@ export async function refresh(
           v &&
           Zotero.ItemFields.isValidForType(
             Zotero.ItemFields.getID(k),
-            item.itemTypeID,
+            target,
           ) &&
           item.getField(k) !== v &&
           !(k === "date" && item.getField(k).includes(v)),
       );
+    const rows = changes.map(([k, v]): [string, string, string] => [
+      k,
+      item.getField(k),
+      v,
+    ]);
+    if (preprint) {
+      rows.unshift(["itemType", "preprint", w.kind]);
+      if (!w.doi && arxivRef(item.getField("DOI")))
+        rows.push(["DOI", item.getField("DOI"), ""]);
+    }
     return {
       title: w.title,
       authors: w.authors.join(", ") || "Brak danych o autorach",
@@ -244,7 +274,7 @@ export async function refresh(
       doi: w.doi || "",
       source: w.source,
       url: w.url,
-      changes: changes.map(([k, v]) => [k, item.getField(k), v]),
+      changes: rows,
     };
   });
   const changes = await choose(
@@ -256,7 +286,7 @@ export async function refresh(
     ]
       .filter(Boolean)
       .join(" · "),
-    candidates,
+    reviewCandidates,
   );
   if (!changes.length) return;
   if (diff(before, { ...item.toJSON() }))
@@ -264,10 +294,19 @@ export async function refresh(
       "Wpis zmienił się podczas wyszukiwania. Niczego nie zapisano. Ponów wyszukiwanie.",
     );
   try {
-    for (const [k, v] of changes) item.setField(k, v);
+    const type = changes.find(([k]) => k === "itemType")?.[1];
+    if (preprint) {
+      if (!type || !["conferencePaper", "journalArticle"].includes(type))
+        throw Error("Brak typu publikacji.");
+      const target = Zotero.ItemTypes.getID(type);
+      if (!target) throw Error("Nieznany typ.");
+      item.setType(target);
+    }
+    for (const [k, v] of changes)
+      if (k !== "itemType") item.setField(k, v || false);
     await item.saveTx({ notifierData: { skipRenameFile: true } });
   } catch (e) {
-    await item.reload(["itemData"], true);
+    await item.reload(["primaryData", "itemData", "creators"], true);
     throw e;
   }
   show(
@@ -298,10 +337,9 @@ export function versionMenus() {
         setVisible(
           items.length === 1 &&
             items[0].isEditable() &&
-            (["journalArticle", "conferencePaper"].includes(
+            ["journalArticle", "conferencePaper", "preprint"].includes(
               items[0].itemType,
-            ) ||
-              (action !== "refresh" && items[0].itemType === "preprint")) &&
+            ) &&
             !busy.has(items[0].id),
         );
       },
